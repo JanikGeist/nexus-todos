@@ -1,0 +1,71 @@
+name: CI / Deploy
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: deploy-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: CI checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint:check
+
+      - name: Format
+        run: npm run format:check
+
+      - name: Test
+        run: npm test
+
+  deploy:
+    name: Deploy
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -e
+            cd ${{ secrets.VPS_DEPLOY_PATH }}
+            git fetch --tags origin
+            git checkout ${{ github.ref_name }}
+            docker compose -f docker-compose.yml build --no-cache
+            docker compose -f docker-compose.yml up -d --force-recreate
+            docker exec nexus-todos npx prisma migrate deploy
+            docker image prune -f
+            echo "Verifying service health..."
+            for i in $(seq 1 12); do
+              if docker exec nexus-todos wget -qO/dev/null http://localhost:3000/health 2>/dev/null; then
+                echo "Healthy (attempt $i)"; break
+              fi
+              echo "Attempt $i/12 — retrying in 5s..."; sleep 5
+              if [ "$i" = "12" ]; then echo "Health check FAILED"; exit 1; fi
+            done

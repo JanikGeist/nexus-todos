@@ -1,0 +1,25 @@
+services:
+  nexus-todos:
+    build: .
+    image: ${TODOS_IMAGE:-nexus-todos:latest}
+    container_name: nexus-todos
+    restart: unless-stopped
+    env_file:
+      - .env
+      - path: .env.local
+        required: false
+    networks:
+      - nexus-net
+    logging:
+      options:
+        max-size: "20m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+          cpus: "0.5"
+
+networks:
+  nexus-net:
+    external: true

@@ -1,0 +1,95 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Todo {
+  id              String    @id @default(uuid())
+  ownerUserId     String    @map("owner_user_id")
+  title           String
+  description     String?   @db.Text
+  dueDate         DateTime? @map("due_date") @db.Date
+  priority        Int       @default(2) // 1=Low 2=Medium 3=High 4=Urgent
+  status          String    @default("OPEN") // OPEN | DONE
+  completedAt     DateTime? @map("completed_at")
+  recurringTodoId String?   @map("recurring_todo_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  recurringTodo RecurringTodo? @relation(fields: [recurringTodoId], references: [id], onDelete: SetNull)
+  labels        TodoLabel[]
+
+  @@unique([recurringTodoId, dueDate])
+  @@index([ownerUserId, dueDate])
+  @@index([ownerUserId, status])
+  @@map("todos")
+}
+
+model RecurringTodo {
+  id                   String    @id @default(uuid())
+  ownerUserId          String    @map("owner_user_id")
+  title                String
+  description          String?   @db.Text
+  priority             Int       @default(2)
+  frequency            String // DAILY | WEEKLY | MONTHLY
+  interval             Int       @default(1)
+  byWeekday            String?   @map("by_weekday") // CSV of 0-6 (Sun=0), for WEEKLY
+  dayOfMonth           Int?      @map("day_of_month") // 1-31, for MONTHLY
+  startDate            DateTime  @map("start_date") @db.Date
+  endDate              DateTime? @map("end_date") @db.Date
+  active               Boolean   @default(true)
+  lastMaterializedDate DateTime? @map("last_materialized_date") @db.Date
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  todos  Todo[]
+  labels RecurringTodoLabel[]
+
+  @@index([ownerUserId])
+  @@map("recurring_todos")
+}
+
+model Label {
+  id          String   @id @default(uuid())
+  ownerUserId String   @map("owner_user_id")
+  name        String
+  color       String? // hex, optional
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  todos          TodoLabel[]
+  recurringTodos RecurringTodoLabel[]
+
+  @@unique([ownerUserId, name])
+  @@index([ownerUserId])
+  @@map("labels")
+}
+
+model TodoLabel {
+  todoId  String @map("todo_id")
+  labelId String @map("label_id")
+
+  todo  Todo  @relation(fields: [todoId], references: [id], onDelete: Cascade)
+  label Label @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([todoId, labelId])
+  @@index([labelId])
+  @@map("todo_labels")
+}
+
+model RecurringTodoLabel {
+  recurringTodoId String @map("recurring_todo_id")
+  labelId         String @map("label_id")
+
+  recurringTodo RecurringTodo @relation(fields: [recurringTodoId], references: [id], onDelete: Cascade)
+  label         Label         @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([recurringTodoId, labelId])
+  @@index([labelId])
+  @@map("recurring_todo_labels")
+}
