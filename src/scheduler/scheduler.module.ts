@@ -5,5 +5,6 @@ import { NotificationsClient } from "./notifications.client";
 
 @Module({
   providers: [MaterializerService, ReminderService, NotificationsClient],
+  exports: [MaterializerService],
 })
 export class SchedulerModule {}

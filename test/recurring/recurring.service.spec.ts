@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { mockDeep, type DeepMockProxy } from "jest-mock-extended";
 import { RecurringService } from "../../src/recurring/recurring.service";
 import { LabelsService } from "../../src/labels/labels.service";
+import { MaterializerService } from "../../src/scheduler/materializer.service";
 import { PrismaService } from "../../src/prisma/prisma.service";
 import { toDateOnly } from "../../src/common/date";
 import type { CreateRecurringTodoDto } from "../../src/recurring/dto/create-recurring-todo.dto";
@@ -44,12 +45,15 @@ describe("RecurringService", () => {
   let service: RecurringService;
   let prisma: DeepMockProxy<PrismaService>;
   let labels: DeepMockProxy<LabelsService>;
+  let materializer: DeepMockProxy<MaterializerService>;
 
   beforeEach(() => {
     prisma = mockDeep<PrismaService>();
     labels = mockDeep<LabelsService>();
+    materializer = mockDeep<MaterializerService>();
     labels.assertOwnedLabels.mockResolvedValue([]);
-    service = new RecurringService(prisma, labels);
+    materializer.materializeForTemplate.mockResolvedValue(0);
+    service = new RecurringService(prisma, labels, materializer);
   });
 
   describe("create validation", () => {
@@ -93,6 +97,82 @@ describe("RecurringService", () => {
       prisma.recurringTodo.create.mockResolvedValue(makeRow() as never);
       const result = await service.create("user-1", baseDto());
       expect(result.byWeekday).toEqual([1, 3, 5]);
+    });
+
+    it("materializes the new template immediately", async () => {
+      prisma.recurringTodo.create.mockResolvedValue(makeRow() as never);
+      await service.create("user-1", baseDto());
+      expect(materializer.materializeForTemplate).toHaveBeenCalledWith("rec-1");
+    });
+  });
+
+  describe("update", () => {
+    it("reconciles instances on a schedule change: purges future open todos, resets the watermark, re-materializes", async () => {
+      prisma.recurringTodo.findUnique.mockResolvedValue(makeRow() as never);
+      prisma.$transaction.mockResolvedValue([] as never);
+
+      await service.update("user-1", "rec-1", { interval: 2 });
+
+      expect(prisma.todo.deleteMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            recurringTodoId: "rec-1",
+            status: "OPEN",
+          }),
+        }),
+      );
+      expect(prisma.recurringTodo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "rec-1" },
+          data: expect.objectContaining({
+            interval: 2,
+            lastMaterializedDate: null,
+          }),
+        }),
+      );
+      expect(materializer.materializeForTemplate).toHaveBeenCalledWith("rec-1");
+    });
+
+    it("does not touch instances on a content-only edit", async () => {
+      prisma.recurringTodo.findUnique.mockResolvedValue(makeRow() as never);
+      prisma.recurringTodo.update.mockResolvedValue(makeRow() as never);
+
+      await service.update("user-1", "rec-1", { title: "Renamed" });
+
+      expect(prisma.todo.deleteMany).not.toHaveBeenCalled();
+      expect(materializer.materializeForTemplate).not.toHaveBeenCalled();
+      expect(prisma.recurringTodo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "rec-1" },
+          data: { title: "Renamed" },
+        }),
+      );
+    });
+
+    it("clears endDate when null is passed", async () => {
+      prisma.recurringTodo.findUnique.mockResolvedValue(
+        makeRow({ endDate: toDateOnly("2026-12-31") }) as never,
+      );
+      prisma.$transaction.mockResolvedValue([] as never);
+
+      await service.update("user-1", "rec-1", { endDate: null });
+
+      expect(prisma.recurringTodo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            endDate: null,
+            lastMaterializedDate: null,
+          }),
+        }),
+      );
+    });
+
+    it("rejects an endDate before startDate", async () => {
+      prisma.recurringTodo.findUnique.mockResolvedValue(makeRow() as never);
+      await expect(
+        service.update("user-1", "rec-1", { endDate: "2026-07-01" }),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.recurringTodo.update).not.toHaveBeenCalled();
     });
   });
 

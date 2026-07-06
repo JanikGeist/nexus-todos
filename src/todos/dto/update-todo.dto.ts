@@ -1,7 +1,6 @@
 import {
   ArrayUnique,
   IsArray,
-  IsDateString,
   IsInt,
   IsOptional,
   IsString,
@@ -11,6 +10,7 @@ import {
   Min,
   MinLength,
 } from "class-validator";
+import { IsDateOnly } from "../../common/is-date-only.decorator";
 
 export class UpdateTodoDto {
   @IsOptional()
@@ -19,14 +19,16 @@ export class UpdateTodoDto {
   @MaxLength(255)
   title?: string;
 
+  /** Pass null to clear the description. */
   @IsOptional()
   @IsString()
   @MaxLength(5000)
-  description?: string;
+  description?: string | null;
 
+  /** Pass null to move the todo back to the backlog (no due date). */
   @IsOptional()
-  @IsDateString()
-  dueDate?: string;
+  @IsDateOnly()
+  dueDate?: string | null;
 
   @IsOptional()
   @IsInt()

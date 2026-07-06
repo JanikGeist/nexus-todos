@@ -3,7 +3,6 @@ import {
   ArrayUnique,
   IsArray,
   IsBoolean,
-  IsDateString,
   IsIn,
   IsInt,
   IsOptional,
@@ -14,6 +13,7 @@ import {
   Min,
   MinLength,
 } from "class-validator";
+import { IsDateOnly } from "../../common/is-date-only.decorator";
 import type { Frequency } from "./create-recurring-todo.dto";
 
 export class UpdateRecurringTodoDto {
@@ -60,12 +60,13 @@ export class UpdateRecurringTodoDto {
   dayOfMonth?: number;
 
   @IsOptional()
-  @IsDateString()
+  @IsDateOnly()
   startDate?: string;
 
+  /** Pass null to make the recurrence open-ended again. */
   @IsOptional()
-  @IsDateString()
-  endDate?: string;
+  @IsDateOnly()
+  endDate?: string | null;
 
   @IsOptional()
   @IsBoolean()

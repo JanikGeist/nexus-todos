@@ -73,7 +73,8 @@ export class TodosService {
     const data: Prisma.TodoUpdateInput = {};
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.description !== undefined) data.description = dto.description;
-    if (dto.dueDate !== undefined) data.dueDate = toDateOnly(dto.dueDate);
+    if (dto.dueDate !== undefined)
+      data.dueDate = dto.dueDate === null ? null : toDateOnly(dto.dueDate);
     if (dto.priority !== undefined) data.priority = dto.priority;
 
     if (dto.labelIds !== undefined) {

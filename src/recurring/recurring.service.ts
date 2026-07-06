@@ -6,6 +6,7 @@ import {
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { LabelsService } from "../labels/labels.service";
+import { MaterializerService } from "../scheduler/materializer.service";
 import { toDateOnly, todayUtc } from "../common/date";
 import { decodeWeekdays, encodeWeekdays } from "../common/weekday";
 import type { Frequency } from "../scheduler/occurrence";
@@ -25,6 +26,7 @@ export class RecurringService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly labels: LabelsService,
+    private readonly materializer: MaterializerService,
   ) {}
 
   async create(ownerUserId: string, dto: CreateRecurringTodoDto) {
@@ -56,6 +58,12 @@ export class RecurringService {
       },
       include: withLabels,
     });
+    // Generate the rolling window immediately so today's occurrence (and the
+    // next two weeks) appear without waiting for the nightly cron. Best-effort:
+    // the cron backfills if this fails.
+    await this.materializer
+      .materializeForTemplate(row.id)
+      .catch(() => undefined);
     return this.map(row);
   }
 
@@ -82,10 +90,12 @@ export class RecurringService {
     const startDate =
       dto.startDate ?? existing.startDate.toISOString().slice(0, 10);
     const endDate =
-      dto.endDate ??
-      (existing.endDate
-        ? existing.endDate.toISOString().slice(0, 10)
-        : undefined);
+      dto.endDate === null
+        ? undefined // explicitly cleared → open-ended
+        : (dto.endDate ??
+          (existing.endDate
+            ? existing.endDate.toISOString().slice(0, 10)
+            : undefined));
     this.assertValidRule(frequency, byWeekday, dayOfMonth, startDate, endDate);
 
     const data: Prisma.RecurringTodoUpdateInput = {};
@@ -98,7 +108,8 @@ export class RecurringService {
       data.byWeekday = encodeWeekdays(dto.byWeekday);
     if (dto.dayOfMonth !== undefined) data.dayOfMonth = dto.dayOfMonth;
     if (dto.startDate !== undefined) data.startDate = toDateOnly(dto.startDate);
-    if (dto.endDate !== undefined) data.endDate = toDateOnly(dto.endDate);
+    if (dto.endDate !== undefined)
+      data.endDate = dto.endDate === null ? null : toDateOnly(dto.endDate);
     if (dto.active !== undefined) data.active = dto.active;
 
     if (dto.labelIds !== undefined) {
@@ -112,12 +123,40 @@ export class RecurringService {
       };
     }
 
-    const row = await this.prisma.recurringTodo.update({
-      where: { id },
-      data,
-      include: withLabels,
-    });
-    return this.map(row);
+    // A change to the schedule (or the active flag) reconciles already-generated
+    // instances: drop the not-yet-due open ones and reset the watermark so the
+    // new rule regenerates the rolling window. Content-only edits (title,
+    // priority, description, labels) apply to future occurrences only and leave
+    // existing instances untouched.
+    const scheduleChanged =
+      dto.frequency !== undefined ||
+      dto.interval !== undefined ||
+      dto.byWeekday !== undefined ||
+      dto.dayOfMonth !== undefined ||
+      dto.startDate !== undefined ||
+      dto.endDate !== undefined ||
+      dto.active !== undefined;
+
+    if (scheduleChanged) {
+      await this.prisma.$transaction([
+        this.prisma.todo.deleteMany({
+          where: {
+            recurringTodoId: id,
+            status: "OPEN",
+            dueDate: { gte: todayUtc() },
+          },
+        }),
+        this.prisma.recurringTodo.update({
+          where: { id },
+          data: { ...data, lastMaterializedDate: null },
+        }),
+      ]);
+      await this.materializer.materializeForTemplate(id).catch(() => undefined);
+    } else {
+      await this.prisma.recurringTodo.update({ where: { id }, data });
+    }
+
+    return this.map(await this.getOwned(ownerUserId, id));
   }
 
   /**

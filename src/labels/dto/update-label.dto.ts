@@ -13,7 +13,8 @@ export class UpdateLabelDto {
   @MaxLength(100)
   name?: string;
 
+  /** Pass null to clear the color. */
   @IsOptional()
   @IsHexColor()
-  color?: string;
+  color?: string | null;
 }

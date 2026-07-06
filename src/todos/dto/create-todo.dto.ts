@@ -1,7 +1,6 @@
 import {
   ArrayUnique,
   IsArray,
-  IsDateString,
   IsInt,
   IsOptional,
   IsString,
@@ -11,6 +10,7 @@ import {
   Min,
   MinLength,
 } from "class-validator";
+import { IsDateOnly } from "../../common/is-date-only.decorator";
 
 export class CreateTodoDto {
   @IsString()
@@ -25,7 +25,7 @@ export class CreateTodoDto {
 
   /** The day this todo is assigned to (YYYY-MM-DD). Omit for a backlog item. */
   @IsOptional()
-  @IsDateString()
+  @IsDateOnly()
   dueDate?: string;
 
   /** Severity rank: 1=Low, 2=Medium, 3=High, 4=Urgent. */

@@ -3,9 +3,10 @@ import { RecurringController } from "./recurring.controller";
 import { RecurringService } from "./recurring.service";
 import { AuthzModule } from "../authz/authz.module";
 import { LabelsModule } from "../labels/labels.module";
+import { SchedulerModule } from "../scheduler/scheduler.module";
 
 @Module({
-  imports: [AuthzModule, LabelsModule],
+  imports: [AuthzModule, LabelsModule, SchedulerModule],
   controllers: [RecurringController],
   providers: [RecurringService],
 })

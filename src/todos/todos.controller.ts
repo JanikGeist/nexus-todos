@@ -18,7 +18,15 @@ import { CreateTodoDto } from "./dto/create-todo.dto";
 import { UpdateTodoDto } from "./dto/update-todo.dto";
 import { QueryTodosDto } from "./dto/query-todos.dto";
 
-@Controller("todos")
+// Traefik strips the whole `/api/todos` prefix, so the primary todos resource
+// is mounted at the root (`/api/todos` → list). Todo ids are UUIDs; the `:id`
+// routes are constrained to a UUID shape so the sibling controllers served
+// under the same stripped prefix (/labels, /recurring, /health) are never
+// captured as an id, regardless of controller registration order.
+const ID =
+  ":id([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})";
+
+@Controller("")
 @UseGuards(ForwardedIdentityGuard)
 export class TodosController {
   constructor(private readonly todos: TodosService) {}
@@ -33,12 +41,12 @@ export class TodosController {
     return this.todos.list(identity.userId, query);
   }
 
-  @Get(":id")
+  @Get(ID)
   get(@CurrentIdentity() identity: Identity, @Param("id") id: string) {
     return this.todos.get(identity.userId, id);
   }
 
-  @Patch(":id")
+  @Patch(ID)
   update(
     @CurrentIdentity() identity: Identity,
     @Param("id") id: string,
@@ -47,18 +55,18 @@ export class TodosController {
     return this.todos.update(identity.userId, id, dto);
   }
 
-  @Delete(":id")
+  @Delete(ID)
   @HttpCode(204)
   delete(@CurrentIdentity() identity: Identity, @Param("id") id: string) {
     return this.todos.delete(identity.userId, id);
   }
 
-  @Post(":id/complete")
+  @Post(`${ID}/complete`)
   complete(@CurrentIdentity() identity: Identity, @Param("id") id: string) {
     return this.todos.complete(identity.userId, id);
   }
 
-  @Post(":id/uncomplete")
+  @Post(`${ID}/uncomplete`)
   uncomplete(@CurrentIdentity() identity: Identity, @Param("id") id: string) {
     return this.todos.uncomplete(identity.userId, id);
   }

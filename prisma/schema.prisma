@@ -11,7 +11,7 @@ datasource db {
 model Todo {
   id              String    @id @default(uuid())
   ownerUserId     String    @map("owner_user_id")
-  title           String
+  title           String    @db.VarChar(255)
   description     String?   @db.Text
   dueDate         DateTime? @map("due_date") @db.Date
   priority        Int       @default(2) // 1=Low 2=Medium 3=High 4=Urgent
@@ -33,7 +33,7 @@ model Todo {
 model RecurringTodo {
   id                   String    @id @default(uuid())
   ownerUserId          String    @map("owner_user_id")
-  title                String
+  title                String    @db.VarChar(255)
   description          String?   @db.Text
   priority             Int       @default(2)
   frequency            String // DAILY | WEEKLY | MONTHLY

@@ -2,7 +2,6 @@ import { Type } from "class-transformer";
 import {
   ArrayUnique,
   IsArray,
-  IsDateString,
   IsIn,
   IsInt,
   IsOptional,
@@ -13,6 +12,7 @@ import {
   Min,
   MinLength,
 } from "class-validator";
+import { IsDateOnly } from "../../common/is-date-only.decorator";
 
 export type Frequency = "DAILY" | "WEEKLY" | "MONTHLY";
 
@@ -60,11 +60,11 @@ export class CreateRecurringTodoDto {
   @Max(31)
   dayOfMonth?: number;
 
-  @IsDateString()
+  @IsDateOnly()
   startDate!: string;
 
   @IsOptional()
-  @IsDateString()
+  @IsDateOnly()
   endDate?: string;
 
   @IsOptional()

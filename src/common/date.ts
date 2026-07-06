@@ -4,7 +4,13 @@
  * and are read back as UTC midnight).
  */
 export function toDateOnly(day: string): Date {
-  return new Date(`${day}T00:00:00.000Z`);
+  const d = new Date(`${day}T00:00:00.000Z`);
+  if (Number.isNaN(d.getTime())) {
+    // Defense-in-depth: DTO validation (@IsDateOnly) should already have
+    // rejected anything that isn't strict YYYY-MM-DD before we get here.
+    throw new RangeError(`Invalid date-only value: ${day}`);
+  }
+  return d;
 }
 
 /** Today as a UTC-midnight Date. */

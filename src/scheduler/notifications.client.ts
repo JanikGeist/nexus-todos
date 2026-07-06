@@ -6,6 +6,10 @@ const NOTIFICATIONS_URL =
 const INTERNAL_JWT_SECRET = process.env["INTERNAL_JWT_SECRET"] ?? "";
 const INTERNAL_JWT_ISSUER =
   process.env["INTERNAL_JWT_ISSUER"] ?? "http://auth.localhost";
+const REQUEST_TIMEOUT_MS = Number.parseInt(
+  process.env["NOTIFICATIONS_TIMEOUT_MS"] ?? "5000",
+  10,
+);
 
 export interface ReminderNotification {
   recipientUserId: string;
@@ -33,6 +37,9 @@ export class NotificationsClient {
         contextKey: "todos-daily-reminder",
         data: { count: notification.count },
       }),
+      // Bound the call so a slow/stuck notifications service can't stall the
+      // whole (sequential) reminder batch.
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
     if (!res.ok) {

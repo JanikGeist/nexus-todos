@@ -49,6 +49,29 @@ export class MaterializerService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Materialize the rolling window for a single template (used on create and
+   * after a schedule-changing update, so instances appear without waiting for
+   * the nightly cron). No-ops if the template is inactive or already ended.
+   */
+  async materializeForTemplate(
+    templateId: string,
+    now: Date = new Date(),
+  ): Promise<number> {
+    const today = todayUtc(now);
+    const rangeEnd = addDays(today, WINDOW_DAYS);
+    const template = await this.prisma.recurringTodo.findFirst({
+      where: {
+        id: templateId,
+        active: true,
+        OR: [{ endDate: null }, { endDate: { gte: today } }],
+      },
+      include: { labels: true },
+    });
+    if (!template) return 0;
+    return this.materializeTemplate(template, today, rangeEnd);
+  }
+
   private async materializeTemplate(
     template: TemplateWithLabels,
     today: Date,

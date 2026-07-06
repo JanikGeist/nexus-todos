@@ -1,28 +1,21 @@
 import { Type } from "class-transformer";
-import {
-  IsDateString,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsUUID,
-  Max,
-  Min,
-} from "class-validator";
+import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from "class-validator";
+import { IsDateOnly } from "../../common/is-date-only.decorator";
 
 export class QueryTodosDto {
   /** Exact day filter (YYYY-MM-DD). Mutually usable with status/priority/labelId. */
   @IsOptional()
-  @IsDateString()
+  @IsDateOnly()
   day?: string;
 
   /** Range start (inclusive, YYYY-MM-DD). */
   @IsOptional()
-  @IsDateString()
+  @IsDateOnly()
   from?: string;
 
   /** Range end (inclusive, YYYY-MM-DD). */
   @IsOptional()
-  @IsDateString()
+  @IsDateOnly()
   to?: string;
 
   @IsOptional()
