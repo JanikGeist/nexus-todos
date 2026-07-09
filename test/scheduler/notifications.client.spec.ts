@@ -34,7 +34,7 @@ describe("NotificationsClient", () => {
     expect(JSON.parse(init.body as string)).toMatchObject({
       recipientType: "user",
       recipientUserId: "11111111-1111-1111-1111-111111111111",
-      channels: ["browser"],
+      channels: ["browser", "ntfy"],
       message: {
         title: "Todos due today",
         body: "You have 2 open todos due or overdue.",
