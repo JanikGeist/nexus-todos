@@ -32,7 +32,7 @@ export class NotificationsClient {
       body: JSON.stringify({
         recipientType: "user",
         recipientUserId: notification.recipientUserId,
-        channels: ["browser"],
+        channels: ["browser", "ntfy"],
         message: { title: notification.title, body: notification.body },
         contextKey: "todos-daily-reminder",
         data: { count: notification.count },
