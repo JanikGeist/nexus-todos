@@ -1,4 +1,4 @@
-import { NotificationsClient } from "../../src/scheduler/notifications.client";
+import { NotificationsClient } from "../../src/notifications/notifications.client";
 
 describe("NotificationsClient", () => {
   let client: NotificationsClient;
@@ -10,14 +10,17 @@ describe("NotificationsClient", () => {
     global.fetch = fetchMock as unknown as typeof fetch;
   });
 
-  it("posts a browser notification with a delegation token and a timeout signal", async () => {
+  it("posts a notification with a delegation token, timeout signal, and the full contract shape", async () => {
     fetchMock.mockResolvedValue({ ok: true });
 
-    await client.sendReminder({
+    await client.send({
       recipientUserId: "11111111-1111-1111-1111-111111111111",
+      channels: ["browser", "ntfy"],
       title: "Todos due today",
       body: "You have 2 open todos due or overdue.",
-      count: 2,
+      contextKey: "todos-daily-reminder",
+      data: { dueToday: 1, overdue: 1 },
+      channelOverrides: { ntfy: { tags: ["warning"], priority: 4 } },
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -27,11 +30,11 @@ describe("NotificationsClient", () => {
     expect((init.headers as Record<string, string>).authorization).toMatch(
       /^Bearer /,
     );
-    // 6.1: the request must be bounded by a timeout.
+    // The request must be bounded by a timeout.
     expect(init.signal).toBeInstanceOf(AbortSignal);
 
     // Contract shape expected by nexus-notifications' SendNotificationDto.
-    expect(JSON.parse(init.body as string)).toMatchObject({
+    expect(JSON.parse(init.body as string)).toEqual({
       recipientType: "user",
       recipientUserId: "11111111-1111-1111-1111-111111111111",
       channels: ["browser", "ntfy"],
@@ -40,8 +43,26 @@ describe("NotificationsClient", () => {
         body: "You have 2 open todos due or overdue.",
       },
       contextKey: "todos-daily-reminder",
-      data: { count: 2 },
+      data: { dueToday: 1, overdue: 1 },
+      channelOverrides: { ntfy: { tags: ["warning"], priority: 4 } },
     });
+  });
+
+  it("omits optional fields when not provided", async () => {
+    fetchMock.mockResolvedValue({ ok: true });
+
+    await client.send({
+      recipientUserId: "u",
+      channels: ["ntfy"],
+      title: "t",
+      body: "b",
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const parsed = JSON.parse(init.body as string) as Record<string, unknown>;
+    expect(parsed).not.toHaveProperty("contextKey");
+    expect(parsed).not.toHaveProperty("data");
+    expect(parsed).not.toHaveProperty("channelOverrides");
   });
 
   it("throws when the notifications service responds non-2xx", async () => {
@@ -52,11 +73,11 @@ describe("NotificationsClient", () => {
     });
 
     await expect(
-      client.sendReminder({
+      client.send({
         recipientUserId: "u",
+        channels: ["ntfy"],
         title: "t",
         body: "b",
-        count: 1,
       }),
     ).rejects.toThrow(/500/);
   });

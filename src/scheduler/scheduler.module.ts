@@ -1,10 +1,11 @@
 import { Module } from "@nestjs/common";
 import { MaterializerService } from "./materializer.service";
 import { ReminderService } from "./reminder.service";
-import { NotificationsClient } from "./notifications.client";
+import { NotificationsModule } from "../notifications/notifications.module";
 
 @Module({
-  providers: [MaterializerService, ReminderService, NotificationsClient],
+  imports: [NotificationsModule],
+  providers: [MaterializerService, ReminderService],
   exports: [MaterializerService],
 })
 export class SchedulerModule {}
