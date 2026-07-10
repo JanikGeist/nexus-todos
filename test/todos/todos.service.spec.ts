@@ -3,7 +3,8 @@ import { mockDeep, type DeepMockProxy } from "jest-mock-extended";
 import { TodosService } from "../../src/todos/todos.service";
 import { LabelsService } from "../../src/labels/labels.service";
 import { PrismaService } from "../../src/prisma/prisma.service";
-import { toDateOnly } from "../../src/common/date";
+import { NotificationsClient } from "../../src/notifications/notifications.client";
+import { toDateOnly, todayUtc } from "../../src/common/date";
 
 function makeTodoRow(overrides: Record<string, unknown> = {}) {
   return {
@@ -27,11 +28,14 @@ describe("TodosService", () => {
   let service: TodosService;
   let prisma: DeepMockProxy<PrismaService>;
   let labels: DeepMockProxy<LabelsService>;
+  let notifications: DeepMockProxy<NotificationsClient>;
 
   beforeEach(() => {
     prisma = mockDeep<PrismaService>();
     labels = mockDeep<LabelsService>();
-    service = new TodosService(prisma, labels);
+    notifications = mockDeep<NotificationsClient>();
+    notifications.send.mockResolvedValue(undefined);
+    service = new TodosService(prisma, labels, notifications);
   });
 
   describe("create", () => {
@@ -58,6 +62,56 @@ describe("TodosService", () => {
       expect(arg.data.dueDate).toEqual(toDateOnly("2026-07-06"));
       expect(arg.data.labels.create).toEqual([{ labelId: "l-1" }]);
       expect(result.labels).toEqual([labelObj]);
+    });
+
+    it("sends a same-day push when the new todo is due today", async () => {
+      labels.assertOwnedLabels.mockResolvedValue([]);
+      prisma.todo.create.mockResolvedValue(
+        makeTodoRow({ title: "Water plants", dueDate: todayUtc() }) as never,
+      );
+
+      await service.create("user-1", { title: "Water plants" });
+
+      expect(notifications.send).toHaveBeenCalledTimes(1);
+      const arg = notifications.send.mock.calls[0]![0];
+      expect(arg.recipientUserId).toBe("user-1");
+      expect(arg.channels).toEqual(["browser", "ntfy"]);
+      expect(arg.title).toBe("Todo due today");
+      expect(arg.body).toContain("Water plants");
+    });
+
+    it("annotates the push body with priority for high-priority todos", async () => {
+      labels.assertOwnedLabels.mockResolvedValue([]);
+      prisma.todo.create.mockResolvedValue(
+        makeTodoRow({ dueDate: todayUtc(), priority: 4 }) as never,
+      );
+
+      await service.create("user-1", { title: "x" });
+
+      expect(notifications.send.mock.calls[0]![0].body).toContain("Urgent");
+    });
+
+    it("does not notify when the todo has no due date", async () => {
+      labels.assertOwnedLabels.mockResolvedValue([]);
+      prisma.todo.create.mockResolvedValue(
+        makeTodoRow({ dueDate: null }) as never,
+      );
+
+      await service.create("user-1", { title: "x" });
+
+      expect(notifications.send).not.toHaveBeenCalled();
+    });
+
+    it("does not notify when the todo is due on a future day", async () => {
+      labels.assertOwnedLabels.mockResolvedValue([]);
+      const tomorrow = new Date(todayUtc().getTime() + 86_400_000);
+      prisma.todo.create.mockResolvedValue(
+        makeTodoRow({ dueDate: tomorrow }) as never,
+      );
+
+      await service.create("user-1", { title: "x" });
+
+      expect(notifications.send).not.toHaveBeenCalled();
     });
   });
 

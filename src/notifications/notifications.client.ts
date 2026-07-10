@@ -11,18 +11,22 @@ const REQUEST_TIMEOUT_MS = Number.parseInt(
   10,
 );
 
-export interface ReminderNotification {
+export interface OutgoingNotification {
   recipientUserId: string;
+  channels: string[];
   title: string;
   body: string;
-  count: number;
+  contextKey?: string;
+  data?: Record<string, unknown>;
+  /** Per-channel styling, keyed by channel name (e.g. ntfy: { tags, priority }). */
+  channelOverrides?: Record<string, Record<string, unknown>>;
 }
 
 @Injectable()
 export class NotificationsClient {
   private readonly logger = new Logger(NotificationsClient.name);
 
-  async sendReminder(notification: ReminderNotification): Promise<void> {
+  async send(notification: OutgoingNotification): Promise<void> {
     const res = await fetch(`${NOTIFICATIONS_URL}/internal/notifications`, {
       method: "POST",
       headers: {
@@ -32,13 +36,18 @@ export class NotificationsClient {
       body: JSON.stringify({
         recipientType: "user",
         recipientUserId: notification.recipientUserId,
-        channels: ["browser", "ntfy"],
+        channels: notification.channels,
         message: { title: notification.title, body: notification.body },
-        contextKey: "todos-daily-reminder",
-        data: { count: notification.count },
+        ...(notification.contextKey !== undefined
+          ? { contextKey: notification.contextKey }
+          : {}),
+        ...(notification.data !== undefined ? { data: notification.data } : {}),
+        ...(notification.channelOverrides !== undefined
+          ? { channelOverrides: notification.channelOverrides }
+          : {}),
       }),
       // Bound the call so a slow/stuck notifications service can't stall the
-      // whole (sequential) reminder batch.
+      // caller (e.g. the sequential reminder batch).
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 

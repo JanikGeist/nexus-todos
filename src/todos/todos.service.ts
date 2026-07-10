@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { LabelsService } from "../labels/labels.service";
-import { toDateOnly } from "../common/date";
+import { toDateOnly, todayUtc } from "../common/date";
+import { NotificationsClient } from "../notifications/notifications.client";
 import type { CreateTodoDto } from "./dto/create-todo.dto";
 import type { UpdateTodoDto } from "./dto/update-todo.dto";
 import type { QueryTodosDto } from "./dto/query-todos.dto";
@@ -13,11 +14,17 @@ const withLabels = {
 
 type TodoRow = Prisma.TodoGetPayload<{ include: typeof withLabels }>;
 
+// 1=Low 2=Medium 3=High 4=Urgent — only High/Urgent are called out in the push.
+const PRIORITY_LABELS: Record<number, string> = { 3: "High", 4: "Urgent" };
+
 @Injectable()
 export class TodosService {
+  private readonly logger = new Logger(TodosService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly labels: LabelsService,
+    private readonly notifications: NotificationsClient,
   ) {}
 
   async create(ownerUserId: string, dto: CreateTodoDto) {
@@ -37,7 +44,39 @@ export class TodosService {
       },
       include: withLabels,
     });
+
+    if (todo.dueDate && todo.dueDate.getTime() === todayUtc().getTime()) {
+      this.notifyDueToday(todo);
+    }
+
     return this.map(todo);
+  }
+
+  /**
+   * Best-effort, non-blocking push confirming a todo that was created for today.
+   * Creation must succeed and return promptly even if nexus-notifications is
+   * down, so this fires and forgets (errors are logged, never thrown).
+   */
+  private notifyDueToday(todo: TodoRow): void {
+    const priorityLabel = PRIORITY_LABELS[todo.priority];
+    const body = priorityLabel
+      ? `“${todo.title}” is due today. (${priorityLabel} priority)`
+      : `“${todo.title}” is due today.`;
+
+    void this.notifications
+      .send({
+        recipientUserId: todo.ownerUserId,
+        channels: ["browser", "ntfy"],
+        title: "Todo due today",
+        body,
+        contextKey: "todos-created-due-today",
+        data: { todoId: todo.id, priority: todo.priority },
+      })
+      .catch((err: unknown) => {
+        this.logger.warn(
+          `Failed to send same-day notification for todo ${todo.id}: ${String(err)}`,
+        );
+      });
   }
 
   async list(ownerUserId: string, query: QueryTodosDto) {
