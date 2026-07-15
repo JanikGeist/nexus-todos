@@ -147,7 +147,54 @@ export class TodosService {
       data: { status: "DONE", completedAt: new Date() },
       include: withLabels,
     });
+
+    // Only a due-today (or overdue) completion can be the one that clears the
+    // day; completing a future-dated or undated todo never triggers this.
+    if (todo.dueDate && todo.dueDate.getTime() <= todayUtc().getTime()) {
+      await this.notifyIfDayCleared(ownerUserId);
+    }
+
     return this.map(todo);
+  }
+
+  /**
+   * If no open todos remain due today or earlier, congratulate the user. The
+   * count query is awaited so completion stays deterministic, but is wrapped so
+   * a notifications/DB hiccup can never fail an already-committed completion.
+   */
+  private async notifyIfDayCleared(ownerUserId: string): Promise<void> {
+    try {
+      const remaining = await this.prisma.todo.count({
+        where: {
+          ownerUserId,
+          status: "OPEN",
+          dueDate: { not: null, lte: todayUtc() },
+        },
+      });
+      if (remaining === 0) this.notifyDayCleared(ownerUserId);
+    } catch (err) {
+      this.logger.warn(
+        `Failed day-cleared check for ${ownerUserId}: ${String(err)}`,
+      );
+    }
+  }
+
+  /** Best-effort, non-blocking "you're done for today" push (errors logged). */
+  private notifyDayCleared(ownerUserId: string): void {
+    void this.notifications
+      .send({
+        recipientUserId: ownerUserId,
+        channels: ["browser", "ntfy"],
+        title: "All done for today 🎉",
+        body: "You've completed every todo due today. Nice work!",
+        contextKey: "todos-day-cleared",
+        channelOverrides: { ntfy: { tags: ["tada"], priority: 3 } },
+      })
+      .catch((err: unknown) => {
+        this.logger.warn(
+          `Failed to send day-cleared notification for ${ownerUserId}: ${String(err)}`,
+        );
+      });
   }
 
   async uncomplete(ownerUserId: string, id: string) {
