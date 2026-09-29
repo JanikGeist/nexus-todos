@@ -1,3 +1,7 @@
+import {
+  DelegationTokenService,
+  resolveAuthzOptions,
+} from "@janikgeist/nexus-authz";
 import { NotificationsClient } from "../../src/notifications/notifications.client";
 
 describe("NotificationsClient", () => {
@@ -5,7 +9,11 @@ describe("NotificationsClient", () => {
   let fetchMock: jest.Mock;
 
   beforeEach(() => {
-    client = new NotificationsClient();
+    client = new NotificationsClient(
+      new DelegationTokenService(
+        resolveAuthzOptions({ serviceName: "nexus-todos" }),
+      ),
+    );
     fetchMock = jest.fn();
     global.fetch = fetchMock as unknown as typeof fetch;
   });

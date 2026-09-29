@@ -9,9 +9,11 @@ import {
   Post,
   UseGuards,
 } from "@nestjs/common";
-import { ForwardedIdentityGuard } from "../authz/forwarded-identity.guard";
-import { CurrentIdentity } from "../authz/identity.decorator";
-import type { Identity } from "../authz/identity";
+import {
+  CurrentIdentity,
+  ForwardedIdentityGuard,
+  type Identity,
+} from "@janikgeist/nexus-authz";
 import { LabelsService } from "./labels.service";
 import { CreateLabelDto } from "./dto/create-label.dto";
 import { UpdateLabelDto } from "./dto/update-label.dto";

@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ScheduleModule } from "@nestjs/schedule";
+import { AuthzModule } from "@janikgeist/nexus-authz";
 import { PrismaModule } from "./prisma/prisma.module";
-import { AuthzModule } from "./authz/authz.module";
 import { LabelsModule } from "./labels/labels.module";
 import { TodosModule } from "./todos/todos.module";
 import { RecurringModule } from "./recurring/recurring.module";
@@ -12,7 +12,7 @@ import { HealthController } from "./health/health.controller";
   imports: [
     ScheduleModule.forRoot(),
     PrismaModule,
-    AuthzModule,
+    AuthzModule.forRoot({ serviceName: "nexus-todos" }),
     LabelsModule,
     TodosModule,
     RecurringModule,

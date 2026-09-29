@@ -1,11 +1,8 @@
 import { Injectable, Logger } from "@nestjs/common";
-import * as jwt from "jsonwebtoken";
+import { DelegationTokenService } from "@janikgeist/nexus-authz";
 
 const NOTIFICATIONS_URL =
   process.env["NOTIFICATIONS_URL"] ?? "http://nexus-notifications:3000";
-const INTERNAL_JWT_SECRET = process.env["INTERNAL_JWT_SECRET"] ?? "";
-const INTERNAL_JWT_ISSUER =
-  process.env["INTERNAL_JWT_ISSUER"] ?? "http://auth.localhost";
 const REQUEST_TIMEOUT_MS = Number.parseInt(
   process.env["NOTIFICATIONS_TIMEOUT_MS"] ?? "5000",
   10,
@@ -26,12 +23,14 @@ export interface OutgoingNotification {
 export class NotificationsClient {
   private readonly logger = new Logger(NotificationsClient.name);
 
+  constructor(private readonly tokens: DelegationTokenService) {}
+
   async send(notification: OutgoingNotification): Promise<void> {
     const res = await fetch(`${NOTIFICATIONS_URL}/internal/notifications`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        authorization: `Bearer ${this.token()}`,
+        ...this.tokens.authHeader(),
       },
       body: JSON.stringify({
         recipientType: "user",
@@ -57,13 +56,5 @@ export class NotificationsClient {
         `nexus-notifications responded ${res.status}: ${text.slice(0, 200)}`,
       );
     }
-  }
-
-  private token(): string {
-    return jwt.sign({ caller: "nexus-todos" }, INTERNAL_JWT_SECRET, {
-      algorithm: "HS256",
-      issuer: INTERNAL_JWT_ISSUER,
-      expiresIn: 60,
-    });
   }
 }

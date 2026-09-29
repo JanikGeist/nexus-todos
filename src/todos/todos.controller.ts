@@ -10,9 +10,11 @@ import {
   Query,
   UseGuards,
 } from "@nestjs/common";
-import { ForwardedIdentityGuard } from "../authz/forwarded-identity.guard";
-import { CurrentIdentity } from "../authz/identity.decorator";
-import type { Identity } from "../authz/identity";
+import {
+  CurrentIdentity,
+  ForwardedIdentityGuard,
+  type Identity,
+} from "@janikgeist/nexus-authz";
 import { TodosService } from "./todos.service";
 import { CreateTodoDto } from "./dto/create-todo.dto";
 import { UpdateTodoDto } from "./dto/update-todo.dto";
