@@ -12,9 +12,11 @@ import {
   Query,
   UseGuards,
 } from "@nestjs/common";
-import { ForwardedIdentityGuard } from "../authz/forwarded-identity.guard";
-import { CurrentIdentity } from "../authz/identity.decorator";
-import type { Identity } from "../authz/identity";
+import {
+  CurrentIdentity,
+  ForwardedIdentityGuard,
+  type Identity,
+} from "@janikgeist/nexus-authz";
 import { RecurringService } from "./recurring.service";
 import { CreateRecurringTodoDto } from "./dto/create-recurring-todo.dto";
 import { UpdateRecurringTodoDto } from "./dto/update-recurring-todo.dto";
