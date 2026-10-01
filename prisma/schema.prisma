@@ -110,3 +110,15 @@ model OutboxMessage {
   @@index([sentAt, createdAt])
   @@map("outbox_messages")
 }
+
+// RabbitMQ messages this service has handled, per queue; redelivered
+// duplicates are acked without running the handler again (nexus-messaging).
+model ProcessedMessage {
+  messageId   String   @map("message_id") @db.Char(36)
+  consumer    String   @db.VarChar(255)
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@id([messageId, consumer])
+  @@index([processedAt])
+  @@map("processed_messages")
+}

@@ -3,6 +3,7 @@ import { ScheduleModule } from "@nestjs/schedule";
 import { AuthzModule } from "@janikgeist/nexus-authz";
 import {
   MessagingModule,
+  prismaIdempotencyStore,
   prismaOutboxStore,
 } from "@janikgeist/nexus-messaging";
 import type { Prisma } from "@prisma/client";
@@ -13,6 +14,7 @@ import { TodosModule } from "./todos/todos.module";
 import { RecurringModule } from "./recurring/recurring.module";
 import { SchedulerModule } from "./scheduler/scheduler.module";
 import { HealthController } from "./health/health.controller";
+import { UserCleanupConsumer } from "./users/user-cleanup.consumer";
 
 @Module({
   imports: [
@@ -28,6 +30,11 @@ import { HealthController } from "./health/health.controller";
             (tx) => (tx ?? prisma).outboxMessage,
           ),
       },
+      idempotency: {
+        inject: [PrismaService],
+        useFactory: (prisma: PrismaService) =>
+          prismaIdempotencyStore(() => prisma.processedMessage),
+      },
     }),
     LabelsModule,
     TodosModule,
@@ -35,5 +42,6 @@ import { HealthController } from "./health/health.controller";
     SchedulerModule,
   ],
   controllers: [HealthController],
+  providers: [UserCleanupConsumer],
 })
 export class AppModule {}
