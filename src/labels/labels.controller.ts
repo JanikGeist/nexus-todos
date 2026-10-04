@@ -14,6 +14,7 @@ import {
   ForwardedIdentityGuard,
   type Identity,
 } from "@janikgeist/nexus-authz";
+import { McpTool } from "@janikgeist/nexus-authz/mcp";
 import { LabelsService } from "./labels.service";
 import { CreateLabelDto } from "./dto/create-label.dto";
 import { UpdateLabelDto } from "./dto/update-label.dto";
@@ -29,6 +30,11 @@ export class LabelsController {
   }
 
   @Get()
+  @McpTool({
+    name: "labels",
+    description:
+      "Lists the user's todo labels (id, name, color); use an id as labelId when listing todos.",
+  })
   list(@CurrentIdentity() identity: Identity) {
     return this.labels.list(identity.userId);
   }

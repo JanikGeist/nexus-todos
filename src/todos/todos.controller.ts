@@ -15,6 +15,8 @@ import {
   ForwardedIdentityGuard,
   type Identity,
 } from "@janikgeist/nexus-authz";
+import { ApiParam } from "@nestjs/swagger";
+import { McpTool } from "@janikgeist/nexus-authz/mcp";
 import { TodosService } from "./todos.service";
 import { CreateTodoDto } from "./dto/create-todo.dto";
 import { UpdateTodoDto } from "./dto/update-todo.dto";
@@ -39,11 +41,22 @@ export class TodosController {
   }
 
   @Get()
+  @McpTool({
+    name: "list",
+    description:
+      "Lists the user's todos. Filter by day (YYYY-MM-DD, the day a todo is due), by a from/to range, by status (OPEN or DONE), by priority (1 = highest, 4 = lowest) or by labelId. " +
+      "For today's todos pass day=<today>; for overdue ones pass to=<yesterday> and status=OPEN. Days are Europe/Berlin.",
+  })
   list(@CurrentIdentity() identity: Identity, @Query() query: QueryTodosDto) {
     return this.todos.list(identity.userId, query);
   }
 
   @Get(ID)
+  @ApiParam({ name: "id", format: "uuid" })
+  @McpTool({
+    name: "get",
+    description: "One of the user's todos by its id, with its labels.",
+  })
   get(@CurrentIdentity() identity: Identity, @Param("id") id: string) {
     return this.todos.get(identity.userId, id);
   }
