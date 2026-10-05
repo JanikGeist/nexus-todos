@@ -39,7 +39,7 @@ describe("MCP tools", () => {
     await app.close();
   }, 30_000);
 
-  it("exposes exactly the read tools", () => {
+  it("exposes the read tools and the todo write tools, never delete", () => {
     const tools = Object.entries(document.paths).flatMap(([path, item]) =>
       Object.entries(item)
         .filter(([, op]) => op && typeof op === "object" && "x-mcp" in op)
@@ -52,7 +52,35 @@ describe("MCP tools", () => {
       "GET / list",
       "GET /labels labels",
       "GET /{id} get",
+      "PATCH /{id} update",
+      "POST / create",
+      "POST /{id}/complete complete",
+      "POST /{id}/uncomplete uncomplete",
     ]);
+  });
+
+  it("puts every write tool behind todos:write with hints for the client", () => {
+    const extension = (path: string, method: string) =>
+      (document.paths[path] as Record<string, { "x-mcp"?: unknown }>)[method]?.[
+        "x-mcp"
+      ];
+    expect(extension("/", "post")).toMatchObject({ scope: "todos:write" });
+    expect(extension("/{id}", "patch")).toMatchObject({
+      scope: "todos:write",
+      destructiveHint: true,
+      idempotentHint: true,
+    });
+    expect(extension("/{id}/complete", "post")).toMatchObject({
+      scope: "todos:write",
+      destructiveHint: false,
+      idempotentHint: true,
+    });
+    expect(extension("/{id}/uncomplete", "post")).toMatchObject({
+      scope: "todos:write",
+      destructiveHint: true,
+      idempotentHint: true,
+    });
+    expect(extension("/{id}", "delete")).toBeUndefined();
   });
 
   it("passes the nexus-authz MCP checks", () => {
