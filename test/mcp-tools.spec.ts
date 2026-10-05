@@ -39,7 +39,7 @@ describe("MCP tools", () => {
     await app.close();
   }, 30_000);
 
-  it("exposes the read tools and the todo write tools, never delete", () => {
+  it("exposes the read tools, the todo write tools and delete as a sensitive tool", () => {
     const tools = Object.entries(document.paths).flatMap(([path, item]) =>
       Object.entries(item)
         .filter(([, op]) => op && typeof op === "object" && "x-mcp" in op)
@@ -49,6 +49,7 @@ describe("MCP tools", () => {
         ),
     );
     expect(tools.sort()).toEqual([
+      "DELETE /{id} delete",
       "GET / list",
       "GET /labels labels",
       "GET /{id} get",
@@ -80,7 +81,16 @@ describe("MCP tools", () => {
       destructiveHint: true,
       idempotentHint: true,
     });
-    expect(extension("/{id}", "delete")).toBeUndefined();
+    expect(extension("/{id}", "delete")).toMatchObject({
+      scope: "todos:write",
+      sensitive: true,
+      preview: {
+        path: "/api/todos/{id}",
+        title: "title",
+        details: ["dueDate"],
+      },
+      destructiveHint: true,
+    });
   });
 
   it("passes the nexus-authz MCP checks", () => {
