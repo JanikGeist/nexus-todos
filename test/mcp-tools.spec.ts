@@ -39,7 +39,7 @@ describe("MCP tools", () => {
     await app.close();
   }, 30_000);
 
-  it("exposes the read tools, the todo write tools and delete as a sensitive tool", () => {
+  it("exposes the read tools, the todo write tools and the deletes as sensitive tools", () => {
     const tools = Object.entries(document.paths).flatMap(([path, item]) =>
       Object.entries(item)
         .filter(([, op]) => op && typeof op === "object" && "x-mcp" in op)
@@ -55,6 +55,7 @@ describe("MCP tools", () => {
       "GET /{id} get",
       "PATCH /{id} update",
       "POST / create",
+      "POST /batch-delete delete_many",
       "POST /{id}/complete complete",
       "POST /{id}/uncomplete uncomplete",
     ]);

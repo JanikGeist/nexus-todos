@@ -258,6 +258,36 @@ describe("TodosService", () => {
     });
   });
 
+  describe("deleteMany", () => {
+    beforeEach(() => {
+      prisma.$transaction.mockImplementation(((fn: (tx: unknown) => unknown) =>
+        fn(prisma)) as never);
+    });
+
+    it("deletes all of the caller's todos in one transaction", async () => {
+      prisma.todo.findMany.mockResolvedValue([
+        { id: "a" },
+        { id: "b" },
+      ] as never);
+      await service.deleteMany("user-1", ["a", "b"]);
+      expect(prisma.todo.findMany).toHaveBeenCalledWith({
+        where: { id: { in: ["a", "b"] }, ownerUserId: "user-1" },
+        select: { id: true },
+      });
+      expect(prisma.todo.deleteMany).toHaveBeenCalledWith({
+        where: { id: { in: ["a", "b"] }, ownerUserId: "user-1" },
+      });
+    });
+
+    it("deletes none and names the missing ids when one isn't the caller's", async () => {
+      prisma.todo.findMany.mockResolvedValue([{ id: "a" }] as never);
+      await expect(service.deleteMany("user-1", ["a", "b"])).rejects.toThrow(
+        new NotFoundException("Todos not found: b"),
+      );
+      expect(prisma.todo.deleteMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe("update", () => {
     it("replaces the label set when labelIds provided", async () => {
       prisma.todo.findUnique.mockResolvedValue(makeTodoRow() as never);
