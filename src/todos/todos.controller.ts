@@ -51,7 +51,7 @@ export class TodosController {
   @McpTool({
     name: "list",
     description:
-      "Lists the user's todos. Filter by day (YYYY-MM-DD, the day a todo is due), by a from/to range, by status (OPEN or DONE), by priority (1 = highest, 4 = lowest) or by labelId. " +
+      "Lists the user's todos. Filter by day (YYYY-MM-DD, the day a todo is due), by a from/to range, by status (OPEN or DONE), by priority (1 = Low, 2 = Medium, 3 = High, 4 = Urgent) or by labelId. " +
       "For today's todos pass day=<today>; for overdue ones pass to=<yesterday> and status=OPEN. Days are Europe/Berlin.",
   })
   list(@CurrentIdentity() identity: Identity, @Query() query: QueryTodosDto) {
