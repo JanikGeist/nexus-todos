@@ -140,6 +140,25 @@ export class TodosService {
     await this.prisma.todo.delete({ where: { id } });
   }
 
+  /**
+   * Deletes all of these todos or none: if one of them isn't the caller's (or
+   * doesn't exist), nothing is deleted and the 404 names the missing ids.
+   */
+  async deleteMany(ownerUserId: string, ids: string[]): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const owned = await tx.todo.findMany({
+        where: { id: { in: ids }, ownerUserId },
+        select: { id: true },
+      });
+      const found = new Set(owned.map((todo) => todo.id));
+      const missing = ids.filter((id) => !found.has(id));
+      if (missing.length > 0) {
+        throw new NotFoundException(`Todos not found: ${missing.join(", ")}`);
+      }
+      await tx.todo.deleteMany({ where: { id: { in: ids }, ownerUserId } });
+    });
+  }
+
   async complete(ownerUserId: string, id: string) {
     await this.getOwnedTodo(ownerUserId, id);
     const todo = await this.prisma.todo.update({

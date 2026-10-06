@@ -21,6 +21,7 @@ import { TodosService } from "./todos.service";
 import { CreateTodoDto } from "./dto/create-todo.dto";
 import { UpdateTodoDto } from "./dto/update-todo.dto";
 import { QueryTodosDto } from "./dto/query-todos.dto";
+import { BatchDeleteTodosDto } from "./dto/batch-delete-todos.dto";
 
 // Traefik strips the whole `/api/todos` prefix, so the primary todos resource
 // is mounted at the root (`/api/todos` → list). Todo ids are UUIDs; the `:id`
@@ -94,7 +95,8 @@ export class TodosController {
     name: "delete",
     description:
       "Deletes one of the user's todos for good. The user approves every deletion on an approval page first; " +
-      "if the result says approval is needed, tell them and call this again with the same id once they approved.",
+      "if the result says approval is needed, tell them and call this again with the same id once they approved. " +
+      "To delete several todos, use todos.delete_many instead: one approval for all of them.",
     scope: "todos:write",
     sensitive: true,
     preview: { path: "/api/todos/{id}", title: "title", details: ["dueDate"] },
@@ -103,6 +105,31 @@ export class TodosController {
   })
   delete(@CurrentIdentity() identity: Identity, @Param("id") id: string) {
     return this.todos.delete(identity.userId, id);
+  }
+
+  @Post("batch-delete")
+  @HttpCode(204)
+  @McpTool({
+    name: "delete_many",
+    description:
+      "Deletes several of the user's todos (up to 20) for good, all or none: if one id isn't theirs, nothing is deleted. " +
+      "The user approves the whole list once on an approval page; if the result says approval is needed, tell them and " +
+      "call this again with exactly the same ids once they approved. For a single todo use todos.delete.",
+    scope: "todos:write",
+    sensitive: true,
+    preview: {
+      path: "/api/todos/{ids}",
+      title: "title",
+      details: ["dueDate"],
+    },
+    destructiveHint: true,
+    idempotentHint: true,
+  })
+  deleteMany(
+    @CurrentIdentity() identity: Identity,
+    @Body() dto: BatchDeleteTodosDto,
+  ) {
+    return this.todos.deleteMany(identity.userId, dto.ids);
   }
 
   @Post(`${ID}/complete`)

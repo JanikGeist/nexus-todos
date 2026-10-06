@@ -101,6 +101,56 @@ describe("HTTP routing & validation (e2e)", () => {
       .expect(400);
   });
 
+  describe("POST /batch-delete", () => {
+    const id = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+    beforeEach(() => {
+      prisma.$transaction.mockImplementation(((fn: (tx: unknown) => unknown) =>
+        fn(prisma)) as never);
+    });
+
+    it("deletes the listed todos (204)", async () => {
+      prisma.todo.findMany.mockResolvedValue([
+        { id: id(1) },
+        { id: id(2) },
+      ] as never);
+      await request(app.getHttpServer())
+        .post("/batch-delete")
+        .set(IDENTITY)
+        .send({ ids: [id(1), id(2)] })
+        .expect(204);
+    });
+
+    it("404s and deletes nothing when one id isn't the caller's", async () => {
+      prisma.todo.deleteMany.mockClear();
+      prisma.todo.findMany.mockResolvedValue([{ id: id(1) }] as never);
+      await request(app.getHttpServer())
+        .post("/batch-delete")
+        .set(IDENTITY)
+        .send({ ids: [id(1), id(2)] })
+        .expect(404);
+      expect(prisma.todo.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        "more than 20 ids",
+        { ids: Array.from({ length: 21 }, (_, n) => id(n)) },
+      ],
+      ["no ids", { ids: [] }],
+      ["duplicate ids", { ids: [id(1), id(1)] }],
+      ["a non-uuid", { ids: ["nope"] }],
+      ["unknown fields", { ids: [id(1)], all: true }],
+    ])("400s %s", async (_label, body) => {
+      await request(app.getHttpServer())
+        .post("/batch-delete")
+        .set(IDENTITY)
+        .send(body)
+        .expect(400);
+    });
+  });
+
   it("creates a todo with a valid YYYY-MM-DD dueDate", async () => {
     prisma.todo.create.mockResolvedValue(
       todoRow({ dueDate: new Date("2026-07-06T00:00:00.000Z") }) as never,
