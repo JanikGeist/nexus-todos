@@ -1,8 +1,9 @@
-import { type INestApplication, ValidationPipe } from "@nestjs/common";
+import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { mockDeep, type DeepMockProxy } from "jest-mock-extended";
 import request = require("supertest");
 import { AppModule } from "../src/app.module";
+import { configureApp } from "../src/app.setup";
 import { PrismaService } from "../src/prisma/prisma.service";
 
 const USER = "11111111-1111-1111-1111-111111111111";
@@ -43,13 +44,7 @@ describe("HTTP routing & validation (e2e)", () => {
       .compile();
 
     app = moduleRef.createNestApplication();
-    app.useGlobalPipes(
-      new ValidationPipe({
-        transform: true,
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      }),
-    );
+    configureApp(app);
     await app.init();
   });
 
@@ -89,16 +84,44 @@ describe("HTTP routing & validation (e2e)", () => {
       .expect(200, { status: "ok" });
   });
 
-  it("401s without identity headers", async () => {
-    await request(app.getHttpServer()).get("/").expect(401);
+  it("401s without identity headers, as a Problem Details body", async () => {
+    const res = await request(app.getHttpServer())
+      .get("/")
+      .set("X-Forwarded-Prefix", "/api/todos")
+      .expect(401)
+      .expect("Content-Type", /^application\/problem\+json/);
+    expect(res.body).toEqual({
+      type: "about:blank",
+      title: "Unauthorized",
+      status: 401,
+      detail: "Missing identity headers",
+      instance: "/api/todos/",
+    });
   });
 
-  it("400s a full datetime for a date-only field", async () => {
-    await request(app.getHttpServer())
+  it("404s someone else's todo as a Problem Details body", async () => {
+    prisma.todo.findUnique.mockResolvedValue(
+      todoRow({ ownerUserId: "someone-else" }) as never,
+    );
+    const res = await request(app.getHttpServer())
+      .get(`/${USER}`)
+      .set(IDENTITY)
+      .expect(404)
+      .expect("Content-Type", /^application\/problem\+json/);
+    expect(res.body).toMatchObject({ status: 404, title: "Not Found" });
+  });
+
+  it("400s a full datetime for a date-only field, naming the field", async () => {
+    const res = await request(app.getHttpServer())
       .post("/")
       .set(IDENTITY)
       .send({ title: "x", dueDate: "2026-07-06T12:00:00Z" })
-      .expect(400);
+      .expect(400)
+      .expect("Content-Type", /^application\/problem\+json/);
+    expect(res.body.errors).toEqual([
+      { field: "dueDate", message: expect.any(String) },
+    ]);
+    expect(res.body.detail).toBe(res.body.errors[0].message);
   });
 
   describe("POST /batch-delete", () => {
