@@ -36,6 +36,13 @@ export class TodosController {
   constructor(private readonly todos: TodosService) {}
 
   @Post()
+  @McpTool({
+    name: "create",
+    description:
+      "Creates a todo for the user. dueDate is the day it is due (YYYY-MM-DD, Europe/Berlin); leave it out for a backlog item without a day. " +
+      "priority is 1 = Low, 2 = Medium, 3 = High, 4 = Urgent (default 2). labelIds are ids from todos.labels.",
+    scope: "todos:write",
+  })
   create(@CurrentIdentity() identity: Identity, @Body() dto: CreateTodoDto) {
     return this.todos.create(identity.userId, dto);
   }
@@ -44,7 +51,7 @@ export class TodosController {
   @McpTool({
     name: "list",
     description:
-      "Lists the user's todos. Filter by day (YYYY-MM-DD, the day a todo is due), by a from/to range, by status (OPEN or DONE), by priority (1 = highest, 4 = lowest) or by labelId. " +
+      "Lists the user's todos. Filter by day (YYYY-MM-DD, the day a todo is due), by a from/to range, by status (OPEN or DONE), by priority (1 = Low, 2 = Medium, 3 = High, 4 = Urgent) or by labelId. " +
       "For today's todos pass day=<today>; for overdue ones pass to=<yesterday> and status=OPEN. Days are Europe/Berlin.",
   })
   list(@CurrentIdentity() identity: Identity, @Query() query: QueryTodosDto) {
@@ -62,6 +69,16 @@ export class TodosController {
   }
 
   @Patch(ID)
+  @ApiParam({ name: "id", format: "uuid" })
+  @McpTool({
+    name: "update",
+    description:
+      "Changes one of the user's todos; only the fields passed change. dueDate is YYYY-MM-DD, or null to move the todo to the backlog; " +
+      "description null clears it; priority is 1 = Low … 4 = Urgent; labelIds replaces all labels (ids from todos.labels).",
+    scope: "todos:write",
+    destructiveHint: true,
+    idempotentHint: true,
+  })
   update(
     @CurrentIdentity() identity: Identity,
     @Param("id") id: string,
@@ -77,11 +94,27 @@ export class TodosController {
   }
 
   @Post(`${ID}/complete`)
+  @ApiParam({ name: "id", format: "uuid" })
+  @McpTool({
+    name: "complete",
+    description: "Marks one of the user's todos as done.",
+    scope: "todos:write",
+    destructiveHint: false,
+    idempotentHint: true,
+  })
   complete(@CurrentIdentity() identity: Identity, @Param("id") id: string) {
     return this.todos.complete(identity.userId, id);
   }
 
   @Post(`${ID}/uncomplete`)
+  @ApiParam({ name: "id", format: "uuid" })
+  @McpTool({
+    name: "uncomplete",
+    description: "Marks one of the user's done todos as open again.",
+    scope: "todos:write",
+    destructiveHint: true,
+    idempotentHint: true,
+  })
   uncomplete(@CurrentIdentity() identity: Identity, @Param("id") id: string) {
     return this.todos.uncomplete(identity.userId, id);
   }

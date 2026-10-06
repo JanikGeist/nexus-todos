@@ -10,6 +10,7 @@ import {
   Min,
   MinLength,
 } from "class-validator";
+import { ApiPropertyOptional } from "@nestjs/swagger";
 import { IsDateOnly } from "../../common/is-date-only.decorator";
 
 export class CreateTodoDto {
@@ -24,17 +25,20 @@ export class CreateTodoDto {
   description?: string;
 
   /** The day this todo is assigned to (YYYY-MM-DD). Omit for a backlog item. */
+  @ApiPropertyOptional({ type: String, format: "date" })
   @IsOptional()
   @IsDateOnly()
   dueDate?: string;
 
   /** Severity rank: 1=Low, 2=Medium, 3=High, 4=Urgent. */
+  @ApiPropertyOptional({ type: "integer" })
   @IsOptional()
   @IsInt()
   @Min(1)
   @Max(4)
   priority?: number;
 
+  @ApiPropertyOptional({ type: [String], format: "uuid" })
   @IsOptional()
   @IsArray()
   @ArrayUnique()
