@@ -89,6 +89,18 @@ export class TodosController {
 
   @Delete(ID)
   @HttpCode(204)
+  @ApiParam({ name: "id", format: "uuid" })
+  @McpTool({
+    name: "delete",
+    description:
+      "Deletes one of the user's todos for good. The user approves every deletion on an approval page first; " +
+      "if the result says approval is needed, tell them and call this again with the same id once they approved.",
+    scope: "todos:write",
+    sensitive: true,
+    preview: { path: "/api/todos/{id}", title: "title", details: ["dueDate"] },
+    destructiveHint: true,
+    idempotentHint: true,
+  })
   delete(@CurrentIdentity() identity: Identity, @Param("id") id: string) {
     return this.todos.delete(identity.userId, id);
   }
