@@ -15,20 +15,20 @@ concurrency:
 
 jobs:
   ci:
-    uses: JanikGeist/nexus-packages/.github/workflows/node-service.yml@e6af137567cbf82f206baa55c440faea5b6cbda0 # nexus-packages feature/131
+    uses: JanikGeist/nexus-packages/.github/workflows/node-service.yml@7337952ab627a131689433cbd0e6d9454c85b61f # nexus-packages feature/131
     permissions:
       contents: read
       packages: read
 
   secret-scan:
-    uses: JanikGeist/nexus-packages/.github/workflows/secret-scan.yml@e6af137567cbf82f206baa55c440faea5b6cbda0 # nexus-packages feature/131
+    uses: JanikGeist/nexus-packages/.github/workflows/secret-scan.yml@7337952ab627a131689433cbd0e6d9454c85b61f # nexus-packages feature/131
     permissions:
       contents: read
 
   deploy:
     needs: ci
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    uses: JanikGeist/nexus-packages/.github/workflows/deploy.yml@e6af137567cbf82f206baa55c440faea5b6cbda0 # nexus-packages feature/131
+    uses: JanikGeist/nexus-packages/.github/workflows/deploy.yml@7337952ab627a131689433cbd0e6d9454c85b61f # nexus-packages feature/131
     permissions:
       packages: read
     with:
