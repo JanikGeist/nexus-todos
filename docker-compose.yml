@@ -13,6 +13,14 @@ services:
         required: false
     networks:
       - nexus-net
+    # Runs as the image's non-root user with no capabilities and a read-only
+    # root filesystem; /tmp is the only writable path.
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
     logging:
       options:
         max-size: "20m"
