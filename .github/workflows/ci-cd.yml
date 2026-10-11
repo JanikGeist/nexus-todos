@@ -16,6 +16,9 @@ concurrency:
 jobs:
   ci:
     uses: JanikGeist/nexus-packages/.github/workflows/node-service.yml@9c4574670e15ba701aef9dc6bb31689bf09fbe21 # v0.11.0
+    # High or critical production advisories fail the run (TKT-133).
+    with:
+      audit-blocking: true
     permissions:
       contents: read
       packages: read
