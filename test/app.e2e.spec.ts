@@ -89,6 +89,29 @@ describe("HTTP routing & validation (e2e)", () => {
       .expect(200);
   });
 
+  it.each([
+    ["get", "/not-a-uuid"],
+    ["patch", "/not-a-uuid"],
+    ["delete", "/not-a-uuid"],
+    ["post", "/not-a-uuid/complete"],
+    ["post", "/not-a-uuid/uncomplete"],
+  ])(
+    "answers %s %s with a 404 before any lookup (no inline pattern under Express 5)",
+    async (method, path) => {
+      prisma.todo.findUnique.mockClear();
+      prisma.todo.findFirst.mockClear();
+      const res = await request(app.getHttpServer())
+        [method as "get"](path)
+        .set(IDENTITY)
+        .send(method === "patch" ? { title: "x" } : undefined)
+        .expect(404)
+        .expect("Content-Type", /^application\/problem\+json/);
+      expect(res.body).toMatchObject({ status: 404, title: "Not Found" });
+      expect(prisma.todo.findUnique).not.toHaveBeenCalled();
+      expect(prisma.todo.findFirst).not.toHaveBeenCalled();
+    },
+  );
+
   it("serves /health without auth", async () => {
     await request(app.getHttpServer())
       .get("/health")
