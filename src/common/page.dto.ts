@@ -1,7 +1,7 @@
 import { Type } from "class-transformer";
 import { IsInt, IsOptional, IsUUID, Max, Min } from "class-validator";
 
-export const DEFAULT_PAGE_SIZE = 100;
+export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 200;
 
 /** A page of a list, as the Engineering Guidelines define it. */
@@ -18,7 +18,7 @@ export class PageQueryDto {
   @IsUUID()
   cursor?: string;
 
-  /** Items per page (default 100, max 200). */
+  /** Items per page (default 50, max 200). */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
