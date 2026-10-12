@@ -9,6 +9,7 @@ import { LabelsService } from "../labels/labels.service";
 import { MaterializerService } from "../scheduler/materializer.service";
 import { toDateOnly, todayUtc } from "../common/date";
 import { decodeWeekdays, encodeWeekdays } from "../common/weekday";
+import { PageQueryDto, pageArgs, toPage } from "../common/page.dto";
 import type { Frequency } from "../scheduler/occurrence";
 import type { CreateRecurringTodoDto } from "./dto/create-recurring-todo.dto";
 import type { UpdateRecurringTodoDto } from "./dto/update-recurring-todo.dto";
@@ -67,13 +68,14 @@ export class RecurringService {
     return this.map(row);
   }
 
-  async list(ownerUserId: string) {
+  async list(ownerUserId: string, query: PageQueryDto) {
     const rows = await this.prisma.recurringTodo.findMany({
       where: { ownerUserId },
       include: withLabels,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...pageArgs(query),
     });
-    return rows.map((r) => this.map(r));
+    return toPage(rows, query, (r) => this.map(r));
   }
 
   async get(ownerUserId: string, id: string) {

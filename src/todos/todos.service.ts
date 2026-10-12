@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { LabelsService } from "../labels/labels.service";
 import { toDateOnly, todayUtc } from "../common/date";
+import { pageArgs, toPage } from "../common/page.dto";
 import { NotificationsClient } from "../notifications/notifications.client";
 import type { CreateTodoDto } from "./dto/create-todo.dto";
 import type { UpdateTodoDto } from "./dto/update-todo.dto";
@@ -97,9 +98,15 @@ export class TodosService {
     const todos = await this.prisma.todo.findMany({
       where,
       include: withLabels,
-      orderBy: [{ priority: "desc" }, { dueDate: "asc" }, { createdAt: "asc" }],
+      orderBy: [
+        { priority: "desc" },
+        { dueDate: "asc" },
+        { createdAt: "asc" },
+        { id: "asc" },
+      ],
+      ...pageArgs(query),
     });
-    return todos.map((t) => this.map(t));
+    return toPage(todos, query, (t) => this.map(t));
   }
 
   async get(ownerUserId: string, id: string) {
