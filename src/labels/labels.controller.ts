@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from "@nestjs/common";
 import {
@@ -15,6 +16,7 @@ import {
   type Identity,
 } from "@janikgeist/nexus-authz";
 import { McpTool } from "@janikgeist/nexus-authz/mcp";
+import { PageQueryDto } from "../common/page.dto";
 import { LabelsService } from "./labels.service";
 import { CreateLabelDto } from "./dto/create-label.dto";
 import { UpdateLabelDto } from "./dto/update-label.dto";
@@ -33,10 +35,11 @@ export class LabelsController {
   @McpTool({
     name: "labels",
     description:
-      "Lists the user's todo labels (id, name, color); use an id as labelId when listing todos.",
+      "Lists the user's todo labels (id, name, color); use an id as labelId when listing todos. " +
+      "Returns { items, nextCursor }; pass nextCursor as cursor for more.",
   })
-  list(@CurrentIdentity() identity: Identity) {
-    return this.labels.list(identity.userId);
+  list(@CurrentIdentity() identity: Identity, @Query() query: PageQueryDto) {
+    return this.labels.list(identity.userId, query);
   }
 
   @Patch(":id")

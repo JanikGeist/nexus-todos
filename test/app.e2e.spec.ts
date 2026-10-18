@@ -81,6 +81,31 @@ describe("HTTP routing & validation (e2e)", () => {
       .expect(200);
   });
 
+  it.each(["/", "/labels", "/recurring"])(
+    "pages %s as { items, nextCursor } and refuses limit > 200 or a bad cursor",
+    async (path) => {
+      prisma.todo.findMany.mockResolvedValue([]);
+      prisma.label.findMany.mockResolvedValue([]);
+      prisma.recurringTodo.findMany.mockResolvedValue([]);
+      const res = await request(app.getHttpServer())
+        .get(path)
+        .query({ limit: 200 })
+        .set(IDENTITY)
+        .expect(200);
+      expect(res.body).toEqual({ items: [], nextCursor: null });
+      await request(app.getHttpServer())
+        .get(path)
+        .query({ limit: 201 })
+        .set(IDENTITY)
+        .expect(400);
+      await request(app.getHttpServer())
+        .get(path)
+        .query({ cursor: "not-an-id" })
+        .set(IDENTITY)
+        .expect(400);
+    },
+  );
+
   it("routes a UUID path to the todo :id handler", async () => {
     prisma.todo.findUnique.mockResolvedValue(todoRow() as never);
     await request(app.getHttpServer())

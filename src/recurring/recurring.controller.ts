@@ -18,6 +18,7 @@ import {
   type Identity,
 } from "@janikgeist/nexus-authz";
 import { RecurringService } from "./recurring.service";
+import { PageQueryDto } from "../common/page.dto";
 import { CreateRecurringTodoDto } from "./dto/create-recurring-todo.dto";
 import { UpdateRecurringTodoDto } from "./dto/update-recurring-todo.dto";
 
@@ -35,8 +36,8 @@ export class RecurringController {
   }
 
   @Get()
-  list(@CurrentIdentity() identity: Identity) {
-    return this.recurring.list(identity.userId);
+  list(@CurrentIdentity() identity: Identity, @Query() query: PageQueryDto) {
+    return this.recurring.list(identity.userId, query);
   }
 
   @Get(":id")

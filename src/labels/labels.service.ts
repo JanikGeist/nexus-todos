@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { Prisma, type Label } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import { type Page, PageQueryDto, pageArgs, toPage } from "../common/page.dto";
 import type { CreateLabelDto } from "./dto/create-label.dto";
 import type { UpdateLabelDto } from "./dto/update-label.dto";
 
@@ -23,11 +24,13 @@ export class LabelsService {
     }
   }
 
-  async list(ownerUserId: string): Promise<Label[]> {
-    return this.prisma.label.findMany({
+  async list(ownerUserId: string, query: PageQueryDto): Promise<Page<Label>> {
+    const rows = await this.prisma.label.findMany({
       where: { ownerUserId },
-      orderBy: { name: "asc" },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      ...pageArgs(query),
     });
+    return toPage(rows, query, (l) => l);
   }
 
   async update(

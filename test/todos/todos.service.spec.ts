@@ -148,6 +148,46 @@ describe("TodosService", () => {
         }),
       );
     });
+
+    it("returns 50 todos and a cursor when there are more", async () => {
+      const rows = Array.from({ length: 51 }, (_, i) =>
+        makeTodoRow({ id: `todo-${i}` }),
+      );
+      prisma.todo.findMany.mockResolvedValue(rows as never);
+      const page = await service.list("user-1", {});
+      expect(prisma.todo.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          take: 51,
+          orderBy: [
+            { priority: "desc" },
+            { dueDate: "asc" },
+            { createdAt: "asc" },
+            { id: "asc" },
+          ],
+        }),
+      );
+      expect(page.items).toHaveLength(50);
+      expect(page.nextCursor).toBe("todo-49");
+    });
+
+    it("continues after the cursor; the last page has no cursor", async () => {
+      prisma.todo.findMany.mockResolvedValue([makeTodoRow()] as never);
+      const page = await service.list("user-1", {
+        cursor: "todo-0",
+        limit: 5,
+      });
+      expect(prisma.todo.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          take: 6,
+          cursor: { id: "todo-0" },
+          skip: 1,
+        }),
+      );
+      expect(page).toEqual({
+        items: [expect.objectContaining({ id: "todo-1" })],
+        nextCursor: null,
+      });
+    });
   });
 
   describe("get", () => {

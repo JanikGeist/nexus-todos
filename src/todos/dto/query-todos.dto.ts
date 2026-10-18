@@ -1,8 +1,9 @@
 import { Type } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from "class-validator";
 import { IsDateOnly } from "../../common/is-date-only.decorator";
+import { PageQueryDto } from "../../common/page.dto";
 
-export class QueryTodosDto {
+export class QueryTodosDto extends PageQueryDto {
   /** Exact day filter (YYYY-MM-DD). Mutually usable with status/priority/labelId. */
   @IsOptional()
   @IsDateOnly()
