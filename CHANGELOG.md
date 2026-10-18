@@ -1,0 +1,102 @@
+# Changelog
+
+All notable changes to this project are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.5.0] - 2026-10-18
+
+### Added
+
+- Published under the Apache License 2.0, with NOTICE, SECURITY.md, CONTRIBUTING.md, a README and this changelog
+
+### Changed
+
+- **Breaking:** the todo, label and recurring-todo lists are `{ items, nextCursor }` pages (default 50, at most 200)
+- NestJS 11 on Express 5
+- The container runs as a non-root user with tini, a healthcheck and no capabilities; migrations run once as a one-off container, not on start
+- Joins `nexus-edge` and its own backend network instead of the flat `nexus-net`
+- CI runs the shared workflows from nexus-packages, with a blocking dependency audit
+
+### Fixed
+
+- A malformed todo id is a 404 on every route
+
+### Security
+
+- Every user request is authenticated by verifying the Keycloak access token Traefik passes on (`X-Auth-Request-Access-Token`) against the realm's keys, instead of trusting the forwarded headers
+
+## [1.4.0] - 2026-10-08
+
+### Added
+
+- RFC 9457 Problem Details for every error
+
+### Changed
+
+- Lint, format and tsconfig from the shared preset
+
+## [1.3.0] - 2026-10-06
+
+### Added
+
+- Delete todos through the AI, with approval
+- Delete several todos at once, with one approval
+
+## [1.2.0] - 2026-10-06
+
+### Added
+
+- Todo list, single todo and labels as MCP tools
+- Create, update, complete and uncomplete todos as MCP tools
+
+## [1.1.0] - 2026-10-01
+
+### Added
+
+- Send notifications through the RabbitMQ outbox
+- Clean up a deleted user's data on user.user.deleted
+
+## [1.0.4] - 2026-09-29
+
+### Changed
+
+- Use @janikgeist/nexus-authz
+
+## [1.0.3] - 2026-07-15
+
+### Added
+
+- Notify when all todos due today are completed
+
+## [1.0.2] - 2026-07-10
+
+### Added
+
+- Instant same-day todo push and richer daily reminder
+
+## [1.0.1] - 2026-07-09
+
+### Added
+
+- Deliver daily todo reminders to the ntfy phone push channel
+
+## [1.0.0] - 2026-07-06
+
+### Added
+
+- Initial release
+
+[Unreleased]: https://github.com/JanikGeist/nexus-todos/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.0.4...v1.1.0
+[1.0.4]: https://github.com/JanikGeist/nexus-todos/compare/v1.0.3...v1.0.4
+[1.0.3]: https://github.com/JanikGeist/nexus-todos/compare/v1.0.2...v1.0.3
+[1.0.2]: https://github.com/JanikGeist/nexus-todos/compare/v1.0.1...v1.0.2
+[1.0.1]: https://github.com/JanikGeist/nexus-todos/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/JanikGeist/nexus-todos/releases/tag/v1.0.0
