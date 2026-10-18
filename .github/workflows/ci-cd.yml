@@ -31,7 +31,7 @@ jobs:
   image:
     needs: ci
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    uses: JanikGeist/nexus-packages/.github/workflows/image.yml@1707e33ea8e9282aac0fc7ff108d21cde45f060f # feature/139, repinned to v0.18.0 once merged
+    uses: JanikGeist/nexus-packages/.github/workflows/image.yml@68f466342fcdb7b2843a54ae2d79c8acfcea339a # v0.18.0
     permissions:
       contents: read
       packages: write
@@ -40,7 +40,7 @@ jobs:
   # says how it migrates and smoke-tests, and a failed smoke test rolls back.
   deploy:
     needs: image
-    uses: JanikGeist/nexus-packages/.github/workflows/deploy.yml@1707e33ea8e9282aac0fc7ff108d21cde45f060f # feature/139, repinned to v0.18.0 once merged
+    uses: JanikGeist/nexus-packages/.github/workflows/deploy.yml@68f466342fcdb7b2843a54ae2d79c8acfcea339a # v0.18.0
     permissions:
       packages: read
     with:
