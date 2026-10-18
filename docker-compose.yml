@@ -11,8 +11,11 @@ services:
       - .env
       - path: .env.local
         required: false
+    # nexus-edge: Traefik, Keycloak and the other apps. nexus-todos-backend: its
+    # database and the broker, out of the edge's reach (TKT-126).
     networks:
-      - nexus-net
+      - nexus-edge
+      - nexus-todos-backend
     # Runs as the image's non-root user with no capabilities and a read-only
     # root filesystem; /tmp is the only writable path.
     cap_drop: [ALL]
@@ -31,8 +34,11 @@ services:
           memory: 256m
           cpus: "0.5"
 
+# Created by nexus-infra (make networks).
 networks:
-  nexus-net:
+  nexus-edge:
+    external: true
+  nexus-todos-backend:
     external: true
 
 secrets:

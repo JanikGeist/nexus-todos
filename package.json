@@ -17,7 +17,7 @@
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\""
   },
   "dependencies": {
-    "@janikgeist/nexus-authz": "0.5.0",
+    "@janikgeist/nexus-authz": "0.8.0",
     "@janikgeist/nexus-http": "0.2.0",
     "@janikgeist/nexus-messaging": "0.1.1",
     "@nestjs/common": "^10.4.0",
