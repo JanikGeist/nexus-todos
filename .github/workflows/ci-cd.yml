@@ -34,8 +34,8 @@ jobs:
     with:
       commands: |
         docker compose -f docker-compose.yml build --no-cache
+        docker compose -f docker-compose.yml run --rm --no-deps nexus-todos npx prisma migrate deploy
         docker compose -f docker-compose.yml up -d --force-recreate
-        docker exec nexus-todos npx prisma migrate deploy
         docker image prune -f
       health-command: docker exec nexus-todos wget -qO/dev/null http://localhost:3000/health
     secrets: inherit

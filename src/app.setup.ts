@@ -1,15 +1,18 @@
 import { type INestApplication, ValidationPipe } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import {
+  applyRuntimeDefaults,
   ProblemDetailsFilter,
   problemValidationExceptionFactory,
 } from "@janikgeist/nexus-http";
+import { setupOpenApi } from "@janikgeist/nexus-http/swagger";
 
 /**
  * Everything main.ts sets up on the app besides listening, so the e2e tests
  * run against the same pipeline as production.
  */
 export function configureApp(app: INestApplication): void {
+  applyRuntimeDefaults(app);
   app.useGlobalFilters(new ProblemDetailsFilter());
   app.useGlobalPipes(
     new ValidationPipe({
@@ -28,8 +31,5 @@ export function configureApp(app: INestApplication): void {
     .setVersion("1.0")
     .addServer("/api/todos")
     .build();
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup("docs", app, document, {
-    jsonDocumentUrl: "openapi.json",
-  });
+  setupOpenApi(app, SwaggerModule.createDocument(app, swaggerConfig));
 }
