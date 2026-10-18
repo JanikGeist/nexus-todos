@@ -28,17 +28,21 @@ jobs:
     permissions:
       contents: read
 
-  deploy:
+  image:
     needs: ci
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    uses: JanikGeist/nexus-packages/.github/workflows/deploy.yml@9c4574670e15ba701aef9dc6bb31689bf09fbe21 # v0.11.0
+    uses: JanikGeist/nexus-packages/.github/workflows/image.yml@1707e33ea8e9282aac0fc7ff108d21cde45f060f # feature/139, repinned to v0.18.0 once merged
+    permissions:
+      contents: read
+      packages: write
+
+  # The VPS pulls exactly this digest and builds nothing (TKT-139); release.conf
+  # says how it migrates and smoke-tests, and a failed smoke test rolls back.
+  deploy:
+    needs: image
+    uses: JanikGeist/nexus-packages/.github/workflows/deploy.yml@1707e33ea8e9282aac0fc7ff108d21cde45f060f # feature/139, repinned to v0.18.0 once merged
     permissions:
       packages: read
     with:
-      commands: |
-        docker compose -f docker-compose.yml build --no-cache
-        docker compose -f docker-compose.yml run --rm --no-deps nexus-todos npx prisma migrate deploy
-        docker compose -f docker-compose.yml up -d --force-recreate
-        docker image prune -f
-      health-command: docker exec nexus-todos wget -qO/dev/null http://localhost:3000/health
+      image: ${{ needs.image.outputs.image }}@${{ needs.image.outputs.digest }}
     secrets: inherit

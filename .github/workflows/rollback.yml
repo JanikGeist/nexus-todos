@@ -1,0 +1,18 @@
+# Rolls the service back to its previous release (TKT-139). The previous image
+# is kept on the VPS, so nothing is built or pulled; running it again goes
+# forward again. Same as `../nexus-infra/scripts/release.sh rollback` over SSH.
+name: Rollback
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rollback:
+    uses: JanikGeist/nexus-packages/.github/workflows/deploy.yml@1707e33ea8e9282aac0fc7ff108d21cde45f060f # feature/139, repinned to v0.18.0 once merged
+    permissions:
+      packages: read
+    with:
+      action: rollback
+    secrets: inherit
