@@ -36,10 +36,13 @@ import { UserCleanupConsumer } from "./users/user-cleanup.consumer";
           prismaIdempotencyStore(() => prisma.processedMessage),
       },
     }),
+    // Literal routes (/labels, /recurring) before TodosModule's root `/:id`:
+    // Express 5 (NestJS 11) has no inline `:id(<uuid>)` pattern any more, so
+    // the first registered match wins (app.e2e covers the routing).
     LabelsModule,
-    TodosModule,
     RecurringModule,
     SchedulerModule,
+    TodosModule,
   ],
   controllers: [HealthController],
   providers: [UserCleanupConsumer],

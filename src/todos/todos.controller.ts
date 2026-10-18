@@ -4,12 +4,12 @@ import {
   Delete,
   Get,
   HttpCode,
-  Param,
   Patch,
   Post,
   Query,
   UseGuards,
 } from "@nestjs/common";
+import { UuidParam } from "@janikgeist/nexus-http";
 import {
   CurrentIdentity,
   ForwardedIdentityGuard,
@@ -28,8 +28,7 @@ import { BatchDeleteTodosDto } from "./dto/batch-delete-todos.dto";
 // routes are constrained to a UUID shape so the sibling controllers served
 // under the same stripped prefix (/labels, /recurring, /health) are never
 // captured as an id, regardless of controller registration order.
-const ID =
-  ":id([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})";
+const ID = ":id";
 
 @Controller("")
 @UseGuards(ForwardedIdentityGuard)
@@ -65,7 +64,7 @@ export class TodosController {
     name: "get",
     description: "One of the user's todos by its id, with its labels.",
   })
-  get(@CurrentIdentity() identity: Identity, @Param("id") id: string) {
+  get(@CurrentIdentity() identity: Identity, @UuidParam("id") id: string) {
     return this.todos.get(identity.userId, id);
   }
 
@@ -82,7 +81,7 @@ export class TodosController {
   })
   update(
     @CurrentIdentity() identity: Identity,
-    @Param("id") id: string,
+    @UuidParam("id") id: string,
     @Body() dto: UpdateTodoDto,
   ) {
     return this.todos.update(identity.userId, id, dto);
@@ -103,7 +102,7 @@ export class TodosController {
     destructiveHint: true,
     idempotentHint: true,
   })
-  delete(@CurrentIdentity() identity: Identity, @Param("id") id: string) {
+  delete(@CurrentIdentity() identity: Identity, @UuidParam("id") id: string) {
     return this.todos.delete(identity.userId, id);
   }
 
@@ -141,7 +140,7 @@ export class TodosController {
     destructiveHint: false,
     idempotentHint: true,
   })
-  complete(@CurrentIdentity() identity: Identity, @Param("id") id: string) {
+  complete(@CurrentIdentity() identity: Identity, @UuidParam("id") id: string) {
     return this.todos.complete(identity.userId, id);
   }
 
@@ -154,7 +153,10 @@ export class TodosController {
     destructiveHint: true,
     idempotentHint: true,
   })
-  uncomplete(@CurrentIdentity() identity: Identity, @Param("id") id: string) {
+  uncomplete(
+    @CurrentIdentity() identity: Identity,
+    @UuidParam("id") id: string,
+  ) {
     return this.todos.uncomplete(identity.userId, id);
   }
 }
