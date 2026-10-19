@@ -26,14 +26,12 @@ import { UserCleanupConsumer } from "./users/user-cleanup.consumer";
       outbox: {
         inject: [PrismaService],
         useFactory: (prisma: PrismaService) =>
-          prismaOutboxStore<Prisma.TransactionClient>(
-            (tx) => (tx ?? prisma).outboxMessage,
-          ),
+          prismaOutboxStore<Prisma.TransactionClient>(prisma),
       },
       idempotency: {
         inject: [PrismaService],
         useFactory: (prisma: PrismaService) =>
-          prismaIdempotencyStore(() => prisma.processedMessage),
+          prismaIdempotencyStore<Prisma.TransactionClient>(prisma),
       },
     }),
     // Literal routes (/labels, /recurring) before TodosModule's root `/:id`:

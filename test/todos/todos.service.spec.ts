@@ -35,6 +35,9 @@ describe("TodosService", () => {
     labels = mockDeep<LabelsService>();
     notifications = mockDeep<NotificationsClient>();
     notifications.send.mockResolvedValue(undefined);
+    // Interactive transactions run on the same mock.
+    prisma.$transaction.mockImplementation(((fn: (tx: unknown) => unknown) =>
+      fn(prisma)) as never);
     service = new TodosService(prisma, labels, notifications);
   });
 
@@ -78,6 +81,20 @@ describe("TodosService", () => {
       expect(arg.channels).toEqual(["browser", "ntfy"]);
       expect(arg.title).toBe("Todo due today");
       expect(arg.body).toContain("Water plants");
+      // Stored in the creating transaction.
+      expect(notifications.send.mock.calls[0]![1]).toBe(prisma);
+    });
+
+    it("fails the creation when the push cannot be stored with it", async () => {
+      labels.assertOwnedLabels.mockResolvedValue([]);
+      prisma.todo.create.mockResolvedValue(
+        makeTodoRow({ dueDate: todayUtc() }) as never,
+      );
+      notifications.send.mockRejectedValue(new Error("outbox insert failed"));
+
+      await expect(service.create("user-1", { title: "x" })).rejects.toThrow(
+        "outbox insert failed",
+      );
     });
 
     it("annotates the push body with priority for high-priority todos", async () => {
@@ -246,6 +263,7 @@ describe("TodosService", () => {
       const arg = notifications.send.mock.calls[0]![0];
       expect(arg.recipientUserId).toBe("user-1");
       expect(arg.contextKey).toBe("todos-day-cleared");
+      expect(notifications.send.mock.calls[0]![1]).toBe(prisma);
     });
 
     it("does not send a day-cleared push when due-today todos remain", async () => {

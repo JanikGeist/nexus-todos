@@ -5,7 +5,7 @@ import type {
   ReceivedMessage,
 } from "@janikgeist/nexus-messaging";
 import { PoisonMessageError } from "@janikgeist/nexus-messaging";
-import type { PrismaService } from "../../src/prisma/prisma.service";
+import type { Prisma } from "@prisma/client";
 import {
   UserCleanupConsumer,
   toUserDeleted,
@@ -13,25 +13,24 @@ import {
 } from "../../src/users/user-cleanup.consumer";
 
 describe("UserCleanupConsumer", () => {
-  let prisma: DeepMockProxy<PrismaService>;
-  let definition: ConsumerDefinition<UserDeleted>;
+  let tx: DeepMockProxy<Prisma.TransactionClient>;
+  let definition: ConsumerDefinition<UserDeleted, Prisma.TransactionClient>;
 
   beforeEach(async () => {
-    prisma = mockDeep<PrismaService>();
-    prisma.$transaction.mockImplementation(((fn: (tx: unknown) => unknown) =>
-      fn(prisma)) as never);
-    prisma.todo.deleteMany.mockResolvedValue({ count: 3 });
-    prisma.recurringTodo.deleteMany.mockResolvedValue({ count: 1 });
-    prisma.label.deleteMany.mockResolvedValue({ count: 2 });
+    tx = mockDeep<Prisma.TransactionClient>();
+    tx.todo.deleteMany.mockResolvedValue({ count: 3 });
+    tx.recurringTodo.deleteMany.mockResolvedValue({ count: 1 });
+    tx.label.deleteMany.mockResolvedValue({ count: 2 });
     const consumers = {
-      register: jest.fn(async (d: ConsumerDefinition<UserDeleted>) => {
-        definition = d;
-      }),
+      register: jest.fn(
+        async (
+          d: ConsumerDefinition<UserDeleted, Prisma.TransactionClient>,
+        ) => {
+          definition = d;
+        },
+      ),
     } as unknown as MessageConsumers;
-    await new UserCleanupConsumer(
-      consumers,
-      prisma as unknown as PrismaService,
-    ).onModuleInit();
+    await new UserCleanupConsumer(consumers).onModuleInit();
   });
 
   it("consumes user.user.deleted on todos.user-cleanup", () => {
@@ -41,15 +40,16 @@ describe("UserCleanupConsumer", () => {
     ]);
   });
 
-  it("deletes the user's todos, recurring templates and labels", async () => {
+  it("deletes the user's todos, recurring templates and labels in the message's transaction", async () => {
     await definition.handle({
       data: { userId: "sub-1" },
-    } as ReceivedMessage<UserDeleted>);
+      tx: tx as Prisma.TransactionClient,
+    } as ReceivedMessage<UserDeleted, Prisma.TransactionClient>);
 
     const where = { where: { ownerUserId: "sub-1" } };
-    expect(prisma.todo.deleteMany).toHaveBeenCalledWith(where);
-    expect(prisma.recurringTodo.deleteMany).toHaveBeenCalledWith(where);
-    expect(prisma.label.deleteMany).toHaveBeenCalledWith(where);
+    expect(tx.todo.deleteMany).toHaveBeenCalledWith(where);
+    expect(tx.recurringTodo.deleteMany).toHaveBeenCalledWith(where);
+    expect(tx.label.deleteMany).toHaveBeenCalledWith(where);
   });
 
   it("parks an event without a userId", () => {

@@ -4,7 +4,7 @@ import {
   MessageConsumers,
   PoisonMessageError,
 } from "@janikgeist/nexus-messaging";
-import { PrismaService } from "../prisma/prisma.service";
+import type { Prisma } from "@prisma/client";
 
 /** Published by nexus-user after an admin deleted a user. */
 export const USER_DELETED = "user.user.deleted";
@@ -19,18 +19,15 @@ export interface UserDeleted {
 export class UserCleanupConsumer implements OnModuleInit {
   private readonly logger = new Logger(UserCleanupConsumer.name);
 
-  constructor(
-    private readonly consumers: MessageConsumers,
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly consumers: MessageConsumers) {}
 
   async onModuleInit(): Promise<void> {
-    await this.consumers.register<UserDeleted>({
+    await this.consumers.register<UserDeleted, Prisma.TransactionClient>({
       purpose: "user-cleanup",
       bindings: [{ exchange: EVENTS_EXCHANGE, routingKey: USER_DELETED }],
       validate: toUserDeleted,
-      handle: async ({ data }) => {
-        const removed = await this.removeUser(data.userId);
+      handle: async ({ data, tx }) => {
+        const removed = await this.removeUser(tx, data.userId);
         this.logger.log(
           `user ${data.userId} deleted: removed ${removed.todos} todo(s), ${removed.recurring} recurring, ${removed.labels} label(s)`,
         );
@@ -38,26 +35,28 @@ export class UserCleanupConsumer implements OnModuleInit {
     });
   }
 
-  /** Idempotent: a second run finds nothing. Label links cascade with their rows. */
-  removeUser(
+  /**
+   * Runs in the message's transaction, so the rows and the processed-message
+   * record go together. Label links cascade with their rows.
+   */
+  async removeUser(
+    tx: Prisma.TransactionClient,
     userId: string,
   ): Promise<{ todos: number; recurring: number; labels: number }> {
-    return this.prisma.$transaction(async (tx) => {
-      const todos = await tx.todo.deleteMany({
-        where: { ownerUserId: userId },
-      });
-      const recurring = await tx.recurringTodo.deleteMany({
-        where: { ownerUserId: userId },
-      });
-      const labels = await tx.label.deleteMany({
-        where: { ownerUserId: userId },
-      });
-      return {
-        todos: todos.count,
-        recurring: recurring.count,
-        labels: labels.count,
-      };
+    const todos = await tx.todo.deleteMany({
+      where: { ownerUserId: userId },
     });
+    const recurring = await tx.recurringTodo.deleteMany({
+      where: { ownerUserId: userId },
+    });
+    const labels = await tx.label.deleteMany({
+      where: { ownerUserId: userId },
+    });
+    return {
+      todos: todos.count,
+      recurring: recurring.count,
+      labels: labels.count,
+    };
   }
 }
 
