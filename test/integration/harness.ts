@@ -2,6 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { OIDC_CONFIG } from "@janikgeist/nexus-authz";
 import { createTestOidc } from "@janikgeist/nexus-authz/testing";
+import { AmqpConnection } from "@janikgeist/nexus-messaging";
 import {
   createTestBroker,
   createTestDatabase,
@@ -53,6 +54,14 @@ export async function startApp(): Promise<IntegrationApp> {
   const app = moduleRef.createNestApplication();
   configureApp(app);
   await app.init();
+  // Consumers declare their queues once the broker connection is up. Waiting
+  // here keeps a short test file from closing the app mid-setup, which
+  // amqp-connection-manager reports as an unhandled "Channel ended" error.
+  const amqp = app.get(AmqpConnection);
+  await Promise.all([
+    amqp.consumeChannel.waitForConnect(),
+    amqp.publishChannel.waitForConnect(),
+  ]);
 
   return {
     app,
