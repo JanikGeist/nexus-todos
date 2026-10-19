@@ -109,10 +109,15 @@ describe("owner scoping (real MySQL)", () => {
   /** Everything Alice owns, as stored. */
   async function aliceRows(): Promise<unknown> {
     const where = { ownerUserId: ALICE };
+    const orderBy = { id: "asc" } as const;
     const [todos, labels, recurring] = await Promise.all([
-      it_.prisma.todo.findMany({ where, include: { labels: true } }),
-      it_.prisma.label.findMany({ where }),
-      it_.prisma.recurringTodo.findMany({ where, include: { labels: true } }),
+      it_.prisma.todo.findMany({ where, orderBy, include: { labels: true } }),
+      it_.prisma.label.findMany({ where, orderBy }),
+      it_.prisma.recurringTodo.findMany({
+        where,
+        orderBy,
+        include: { labels: true },
+      }),
     ]);
     return { todos, labels, recurring };
   }
@@ -213,6 +218,41 @@ describe("owner scoping (real MySQL)", () => {
     expect(await it_.prisma.todo.count({ where: { ownerUserId: BOB } })).toBe(
       0,
     );
+    expect(await aliceRows()).toEqual(before);
+  });
+
+  it("refuses Alice's label on Bob's own todo and recurring todo when he edits them", async () => {
+    const before = await aliceRows();
+    // Links to her label, wherever they are; Bob's edits must add none.
+    const links = () =>
+      Promise.all([
+        it_.prisma.todoLabel.count({ where: { labelId: alice.label } }),
+        it_.prisma.recurringTodoLabel.count({
+          where: { labelId: alice.label },
+        }),
+      ]);
+    const todo = await http()
+      .post("/")
+      .set(it_.as(BOB))
+      .send({ title: "bob's" })
+      .expect(201);
+    const recurring = await http()
+      .post("/recurring")
+      .set(it_.as(BOB))
+      .send({ title: "bob's", frequency: "DAILY", startDate: "2026-10-20" })
+      .expect(201);
+    const linksBefore = await links();
+    await http()
+      .patch(`/${todo.body.id}`)
+      .set(it_.as(BOB))
+      .send({ labelIds: [alice.label] })
+      .expect(400);
+    await http()
+      .patch(`/recurring/${recurring.body.id}`)
+      .set(it_.as(BOB))
+      .send({ labelIds: [alice.label] })
+      .expect(400);
+    expect(await links()).toEqual(linksBefore);
     expect(await aliceRows()).toEqual(before);
   });
 
