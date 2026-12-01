@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Security
+
+- Updated body-parser, multer and @nestjs/platform-express to fix denial-of-service advisories
+
 ## [1.5.0] - 2026-10-18
 
 ### Added
