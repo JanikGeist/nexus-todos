@@ -2,3 +2,6 @@ node_modules/
 dist/
 .env
 .env.local
+
+# Release state on the VPS (nexus-infra scripts/release.sh)
+.release/
