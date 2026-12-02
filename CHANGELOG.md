@@ -6,8 +6,13 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-02
+
 ### Changed
 
+- Broker messages are handled once: a consumer's database changes and the record that it handled the message commit in one transaction, and at most two are handled at a time
+- The outbox no longer stalls on a message the broker refuses (e.g. a command no service consumes): it is retried with a growing delay and parked after 5 attempts while later messages keep flowing; two instances never publish the same message
+- The due-today and day-cleared pushes are stored together with the todo change: both happen, or neither
 - Releases are built once in CI and deployed by image digest: the VPS no longer builds, the migration runs before the swap, and a failed smoke test rolls back to the previous release (also by hand with the Rollback workflow)
 
 ## [1.5.1] - 2026-12-01
@@ -99,7 +104,8 @@ All notable changes to this project are documented here. The format is based on
 
 - Initial release
 
-[Unreleased]: https://github.com/JanikGeist/nexus-todos/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/JanikGeist/nexus-todos/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/JanikGeist/nexus-todos/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.3.0...v1.4.0
