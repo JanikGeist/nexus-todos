@@ -12,6 +12,7 @@
     "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
     "typecheck": "tsc --noEmit",
     "test": "jest",
+    "test:integration": "jest -c jest.integration.config.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
     "prisma:migrate:dev": "prisma migrate dev",
@@ -35,6 +36,7 @@
   },
   "devDependencies": {
     "@janikgeist/nexus-config": "0.1.0",
+    "@janikgeist/nexus-testing": "0.1.1",
     "@nestjs/cli": "^11.0.24",
     "@nestjs/schematics": "^11.1.0",
     "@nestjs/testing": "^11.2.7",
