@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   ci:
-    uses: JanikGeist/nexus-packages/.github/workflows/node-service.yml@ae9e4cb5079402e907ab912c97481de05a87c430 # v0.19.0
+    uses: JanikGeist/nexus-packages/.github/workflows/node-service.yml@7e0ffab7ae451858f2126abfd8dc3b7943665a13 # main (TKT-214: job timeouts)
     # High or critical production advisories fail the run (TKT-133).
     # integration: the suites in test/integration against real MySQL and
     # RabbitMQ (@janikgeist/nexus-testing), in their own job (TKT-144).
@@ -27,7 +27,7 @@ jobs:
       packages: read
 
   secret-scan:
-    uses: JanikGeist/nexus-packages/.github/workflows/secret-scan.yml@9c4574670e15ba701aef9dc6bb31689bf09fbe21 # v0.11.0
+    uses: JanikGeist/nexus-packages/.github/workflows/secret-scan.yml@7e0ffab7ae451858f2126abfd8dc3b7943665a13 # main (TKT-214: job timeouts)
     permissions:
       contents: read
 
