@@ -1,5 +1,13 @@
-import { Type } from "class-transformer";
-import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from "class-validator";
+import { Transform, Type } from "class-transformer";
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsUUID,
+  Max,
+  Min,
+} from "class-validator";
 import { IsDateOnly } from "../../common/is-date-only.decorator";
 import { PageQueryDto } from "../../common/page.dto";
 
@@ -18,6 +26,14 @@ export class QueryTodosDto extends PageQueryDto {
   @IsOptional()
   @IsDateOnly()
   to?: string;
+
+  /** true: only todos without a due day (the backlog); false: only dated ones. */
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === "true" ? true : value === "false" ? false : value,
+  )
+  @IsBoolean()
+  undated?: boolean;
 
   @IsOptional()
   @IsIn(["OPEN", "DONE"])

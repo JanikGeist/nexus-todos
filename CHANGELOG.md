@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- `GET /` takes `undated=true` (only todos without a due day) or `undated=false` (only dated ones)
+
+### Changed
+
+- **Breaking:** list rows of `GET /` no longer include `description`; `GET /:id` still returns it
+- The morning reminder is sent once per day, even when it runs twice (a `reminder_runs` row is written with its pushes), and its pushes are stored with a few multi-row inserts
+- The nightly materializer writes a template's new instances and their labels with one insert each instead of one upsert per day, and moves the watermark only when it changes
+
 ## [1.6.0] - 2026-12-02
 
 ### Changed

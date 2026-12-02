@@ -68,6 +68,24 @@ describe("HTTP routing & validation (e2e)", () => {
     await request(app.getHttpServer()).get("/").set(IDENTITY).expect(200);
   });
 
+  it("reads ?undated=true as a boolean filter, and 400s anything else", async () => {
+    prisma.todo.findMany.mockClear();
+    prisma.todo.findMany.mockResolvedValue([]);
+    await request(app.getHttpServer())
+      .get("/?undated=true&status=OPEN")
+      .set(IDENTITY)
+      .expect(200);
+    expect(prisma.todo.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ dueDate: null, status: "OPEN" }),
+      }),
+    );
+    await request(app.getHttpServer())
+      .get("/?undated=yes")
+      .set(IDENTITY)
+      .expect(400);
+  });
+
   it("routes /labels to the labels controller (not the todos :id route)", async () => {
     prisma.label.findMany.mockResolvedValue([]);
     await request(app.getHttpServer()).get("/labels").set(IDENTITY).expect(200);
