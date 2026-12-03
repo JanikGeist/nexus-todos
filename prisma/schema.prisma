@@ -26,7 +26,8 @@ model Todo {
 
   @@unique([recurringTodoId, dueDate])
   @@index([ownerUserId, dueDate])
-  @@index([ownerUserId, status])
+  @@index([ownerUserId, status, dueDate])
+  @@index([status, dueDate, priority(sort: Desc)])
   @@map("todos")
 }
 
@@ -66,7 +67,6 @@ model Label {
   recurringTodos RecurringTodoLabel[]
 
   @@unique([ownerUserId, name])
-  @@index([ownerUserId])
   @@map("labels")
 }
 

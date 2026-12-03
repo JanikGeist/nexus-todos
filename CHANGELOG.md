@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format is based on
 
 ### Changed
 
+- The morning reminder and the overdue check on completion read indexes instead of scanning all todos; a redundant index on labels is dropped
 - **Breaking:** list rows of `GET /` no longer include `description`; `GET /:id` still returns it
 - The morning reminder is sent once per day, even when it runs twice (a `reminder_runs` row is written with its pushes), and its pushes are stored with a few multi-row inserts
 - The nightly materializer writes a template's new instances and their labels with one insert each instead of one upsert per day, and moves the watermark only when it changes
