@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- The morning reminder and the overdue check on completion read indexes instead of scanning all todos; a redundant index on labels is dropped
+
 ## [1.6.0] - 2026-12-02
 
 ### Changed
