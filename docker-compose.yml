@@ -11,6 +11,10 @@ services:
       - .env
       - path: .env.local
         required: false
+    # V8 stops at a heap error below the 192 MiB container limit instead of the
+    # kernel OOM-killing the container (the default heap limit is above it).
+    environment:
+      NODE_OPTIONS: --max-old-space-size=144
     # nexus-edge: Traefik, Keycloak and the other apps. nexus-todos-backend: its
     # database and the broker, out of the edge's reach (TKT-126).
     networks:
@@ -31,7 +35,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 256m
+          memory: 192m
           cpus: "0.5"
 
 # Created by nexus-infra (make networks).
