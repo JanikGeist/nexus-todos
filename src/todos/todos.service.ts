@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { LabelsService } from "../labels/labels.service";
@@ -17,6 +21,24 @@ const withLabels = {
 } satisfies Prisma.TodoInclude;
 
 type TodoRow = Prisma.TodoGetPayload<{ include: typeof withLabels }>;
+
+/**
+ * A list row: everything but the description (TEXT, read per todo with
+ * GET /:id), so a list doesn't drag every todo's long text along.
+ */
+const listRow = {
+  id: true,
+  ownerUserId: true,
+  title: true,
+  dueDate: true,
+  priority: true,
+  status: true,
+  completedAt: true,
+  recurringTodoId: true,
+  createdAt: true,
+  updatedAt: true,
+  ...withLabels,
+} satisfies Prisma.TodoSelect;
 
 // 1=Low 2=Medium 3=High 4=Urgent — only High/Urgent are called out in the push.
 const PRIORITY_LABELS: Record<number, string> = { 3: "High", 4: "Urgent" };
@@ -99,13 +121,23 @@ export class TodosService {
         ...(query.to ? { lte: toDateOnly(query.to) } : {}),
       };
     }
+    if (query.undated === true) {
+      if (query.day || query.from || query.to) {
+        throw new BadRequestException(
+          "undated=true can't be combined with day, from or to",
+        );
+      }
+      where.dueDate = null;
+    } else if (query.undated === false && where.dueDate === undefined) {
+      where.dueDate = { not: null };
+    }
     if (query.status) where.status = query.status;
     if (query.priority !== undefined) where.priority = query.priority;
     if (query.labelId) where.labels = { some: { labelId: query.labelId } };
 
     const todos = await this.prisma.todo.findMany({
       where,
-      include: withLabels,
+      select: listRow,
       orderBy: [
         { priority: "desc" },
         { dueDate: "asc" },
@@ -232,7 +264,7 @@ export class TodosService {
   }
 
   /** Flattens the TodoLabel join rows into a plain labels array. */
-  private map(todo: TodoRow) {
+  private map<T extends Pick<TodoRow, "labels">>(todo: T) {
     const { labels, ...rest } = todo;
     return { ...rest, labels: labels.map((tl) => tl.label) };
   }

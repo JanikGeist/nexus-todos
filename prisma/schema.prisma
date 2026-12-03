@@ -123,3 +123,13 @@ model ProcessedMessage {
   @@index([processedAt])
   @@map("processed_messages")
 }
+
+// One row per day the morning reminder was sent, written in the same
+// transaction as its pushes: a second run of the same day finds the row and
+// sends nothing.
+model ReminderRun {
+  day       DateTime @id @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("reminder_runs")
+}

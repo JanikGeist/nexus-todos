@@ -119,6 +119,47 @@ describe("messaging (real RabbitMQ)", () => {
     expect(message.messageId).toBe((message.body as { id: string }).id);
   });
 
+  it("sends the morning reminder once when it runs twice at the same time", async () => {
+    await http()
+      .post("/")
+      .set(it_.as(ALICE))
+      .send({ title: "due", dueDate: "2026-10-21" })
+      .expect(201);
+    const recipients = new Set(
+      (
+        await it_.prisma.todo.findMany({
+          where: { status: "OPEN", dueDate: { lte: new Date("2026-10-21") } },
+          select: { ownerUserId: true },
+        })
+      ).map((t) => t.ownerUserId),
+    );
+    const probe = await it_.broker.probe(
+      COMMANDS_EXCHANGE,
+      "notifications.send",
+    );
+
+    const reminders = it_.app.get(ReminderService);
+    const now = new Date("2026-10-21T05:00:00Z");
+    const runs = await Promise.all([
+      reminders.sendReminders(now),
+      reminders.sendReminders(now),
+    ]);
+    expect(runs.sort()).toEqual([0, recipients.size]);
+    await expect(reminders.sendReminders(now)).resolves.toBe(0);
+
+    const received = new Set<unknown>();
+    for (let i = 0; i < recipients.size; i += 1) {
+      const message = await probe.next(10_000);
+      received.add(
+        (message.body as { data: { recipientUserId: string } }).data
+          .recipientUserId,
+      );
+    }
+    await probe.expectNone(1_500);
+    expect(received).toEqual(recipients);
+    await probe.close();
+  });
+
   describe("hardening", () => {
     const today = () => new Date().toISOString().slice(0, 10);
     const outbox = () => it_.app.get(OutboxService);

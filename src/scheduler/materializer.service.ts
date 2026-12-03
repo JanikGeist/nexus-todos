@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
 import type { RecurringTodo, RecurringTodoLabel } from "@prisma/client";
@@ -94,40 +95,71 @@ export class MaterializerService {
     };
 
     const occurrences = computeOccurrences(rule, rangeStart, rangeEnd);
+    const watermark = maxDate(
+      rangeEnd,
+      template.lastMaterializedDate ?? rangeEnd,
+    );
+    const watermarkMoves =
+      template.lastMaterializedDate?.getTime() !== watermark.getTime();
+    if (occurrences.length === 0 && !watermarkMoves) return 0;
 
-    for (const dueDate of occurrences) {
-      // Idempotent: the @@unique([recurringTodoId, dueDate]) guards duplicates,
-      // and update:{} keeps any already-completed instance untouched.
-      await this.prisma.todo.upsert({
-        where: {
-          recurringTodoId_dueDate: { recurringTodoId: template.id, dueDate },
-        },
-        update: {},
-        create: {
-          ownerUserId: template.ownerUserId,
-          title: template.title,
-          description: template.description,
-          priority: template.priority,
-          dueDate,
-          recurringTodoId: template.id,
-          labels: {
-            create: template.labels.map((l) => ({ labelId: l.labelId })),
-          },
-        },
-      });
-    }
+    // A handful of statements per template, whatever the window holds: the
+    // days that already have an instance, one multi-row INSERT for the todos
+    // and one for their labels, and the watermark.
+    return this.prisma.$transaction(async (tx) => {
+      let created = 0;
+      if (occurrences.length > 0) {
+        const existing = await tx.todo.findMany({
+          where: { recurringTodoId: template.id, dueDate: { in: occurrences } },
+          select: { dueDate: true },
+        });
+        const taken = new Set(existing.map((t) => t.dueDate?.getTime()));
+        const rows = occurrences
+          .filter((dueDate) => !taken.has(dueDate.getTime()))
+          .map((dueDate) => ({
+            id: randomUUID(),
+            ownerUserId: template.ownerUserId,
+            title: template.title,
+            description: template.description,
+            priority: template.priority,
+            dueDate,
+            recurringTodoId: template.id,
+          }));
+        if (rows.length > 0) {
+          // The @@unique([recurringTodoId, dueDate]) still guards a concurrent
+          // run: its rows are skipped, and so are their labels below.
+          created = (
+            await tx.todo.createMany({ data: rows, skipDuplicates: true })
+          ).count;
+          if (template.labels.length > 0 && created > 0) {
+            const inserted =
+              created === rows.length
+                ? rows
+                : await tx.todo.findMany({
+                    where: { id: { in: rows.map((r) => r.id) } },
+                    select: { id: true },
+                  });
+            await tx.todoLabel.createMany({
+              data: inserted.flatMap((todo) =>
+                template.labels.map((l) => ({
+                  todoId: todo.id,
+                  labelId: l.labelId,
+                })),
+              ),
+              skipDuplicates: true,
+            });
+          }
+        }
+      }
 
-    await this.prisma.recurringTodo.update({
-      where: { id: template.id },
-      data: {
-        lastMaterializedDate: maxDate(
-          rangeEnd,
-          template.lastMaterializedDate ?? rangeEnd,
-        ),
-      },
+      if (watermarkMoves) {
+        await tx.recurringTodo.update({
+          where: { id: template.id },
+          data: { lastMaterializedDate: watermark },
+        });
+      }
+      return created;
     });
-
-    return occurrences.length;
   }
 }
 
