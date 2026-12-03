@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { mockDeep, type DeepMockProxy } from "jest-mock-extended";
 import { TodosService } from "../../src/todos/todos.service";
 import { LabelsService } from "../../src/labels/labels.service";
@@ -164,6 +164,43 @@ describe("TodosService", () => {
           }),
         }),
       );
+    });
+
+    it("lists only undated todos with undated=true", async () => {
+      prisma.todo.findMany.mockResolvedValue([]);
+      await service.list("user-1", { undated: true, status: "OPEN" });
+      expect(prisma.todo.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { ownerUserId: "user-1", dueDate: null, status: "OPEN" },
+        }),
+      );
+    });
+
+    it("lists only dated todos with undated=false", async () => {
+      prisma.todo.findMany.mockResolvedValue([]);
+      await service.list("user-1", { undated: false });
+      expect(prisma.todo.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { ownerUserId: "user-1", dueDate: { not: null } },
+        }),
+      );
+    });
+
+    it("refuses undated=true together with a day or range", async () => {
+      await expect(
+        service.list("user-1", { undated: true, day: "2026-07-06" }),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.todo.findMany).not.toHaveBeenCalled();
+    });
+
+    it("leaves the description out of list rows", async () => {
+      prisma.todo.findMany.mockResolvedValue([]);
+      await service.list("user-1", {});
+      const args = prisma.todo.findMany.mock.calls[0]![0]!;
+      expect(args.include).toBeUndefined();
+      expect(args.select).toMatchObject({ id: true, title: true });
+      expect(args.select).not.toHaveProperty("description");
+      expect(args.select?.labels).toEqual({ include: { label: true } });
     });
 
     it("returns 50 todos and a cursor when there are more", async () => {
