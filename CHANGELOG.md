@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-04
+
 ### Added
 
 - `GET /` takes `undated=true` (only todos without a due day) or `undated=false` (only dated ones)
@@ -16,6 +18,7 @@ All notable changes to this project are documented here. The format is based on
 - **Breaking:** list rows of `GET /` no longer include `description`; `GET /:id` still returns it
 - The morning reminder is sent once per day, even when it runs twice (a `reminder_runs` row is written with its pushes), and its pushes are stored with a few multi-row inserts
 - The nightly materializer writes a template's new instances and their labels with one insert each instead of one upsert per day, and moves the watermark only when it changes
+- Container memory limit lowered from 256 to 192 MiB, with the V8 heap capped at 144 MiB (`NODE_OPTIONS`), and the connection pool set explicitly (`connection_limit=3`, `pool_timeout=10` in the `DATABASE_URL` of `.env.example`) so it no longer depends on the host's CPU count
 
 ## [1.6.0] - 2026-12-02
 
@@ -115,7 +118,8 @@ All notable changes to this project are documented here. The format is based on
 
 - Initial release
 
-[Unreleased]: https://github.com/JanikGeist/nexus-todos/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/JanikGeist/nexus-todos/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/JanikGeist/nexus-todos/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.4.0...v1.5.0
