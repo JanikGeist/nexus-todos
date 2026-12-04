@@ -101,7 +101,7 @@ export class RecurringController {
   @McpTool({
     name: "recurring_pause",
     description:
-      "Pauses one of the user's repeating todos (id from todos_recurring_list): no new todos are created from it, and its upcoming open todos are removed; todos already done or overdue stay. " +
+      "Pauses one of the user's repeating todos (id from todos_recurring_list): no new todos are created from it, and its open todos from today on are removed (todos already done or overdue stay; open todos the user edited are removed too). " +
       'Use it for "stop the weekly gym todo" when it may come back; todos_recurring_delete removes the template itself. ' +
       "The user approves every pause on an approval page first; if the result says approval is needed, tell them and call this again with the same id once they approved.",
     scope: "todos:write",
@@ -126,7 +126,7 @@ export class RecurringController {
     name: "recurring_delete",
     description:
       "Deletes one of the user's repeating todos (the template, id from todos_recurring_list) for good, so nothing new is created. " +
-      "Todos it already created stay as ordinary todos; pass purgeFuture=true to also delete its upcoming open ones. To stop it only for now, use todos_recurring_pause. " +
+      "Todos it already created stay as ordinary todos; pass purgeFuture=true to also delete its open todos from today on (done and overdue ones stay; open todos the user edited are removed too). To stop it only for now, use todos_recurring_pause. " +
       "The user approves every deletion on an approval page first; if the result says approval is needed, tell them and call this again with the same arguments once they approved.",
     scope: "todos:write",
     sensitive: true,

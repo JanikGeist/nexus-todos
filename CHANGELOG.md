@@ -9,7 +9,7 @@ All notable changes to this project are documented here. The format is based on
 ### Added
 
 - AI connector tools for labels and repeating todos: `todos_label_create`, `todos_label_get`, `todos_label_rename`, `todos_label_delete`, `todos_recurring_list`, `todos_recurring_get`, `todos_recurring_create` (the recurrence rule is in the tool's schema and description) and `todos_recurring_pause`, `todos_recurring_delete`. Deleting a label, pausing and deleting a repeating todo need the user's approval first; the approval page shows the label with how many todos use it, or the repeating todo with its rule
-- `GET /labels/:id` returns a label with `todoCount` and `recurringTodoCount`; `POST /recurring/:id/pause` stops a repeating todo (inactive, upcoming open todos removed)
+- `GET /labels/:id` returns a label with `todoCount` and `recurringTodoCount`; `POST /recurring/:id/pause` stops a repeating todo (inactive, its open todos from today on removed)
 - `GET /` finds todos by text with `q` (title or description, case and accent insensitive, LIKE wildcards are plain text, at most 100 characters) and lists the todos finished in a period with `completedFrom` / `completedTo` (`YYYY-MM-DD`, inclusive Europe/Berlin days; finished todos only, newest completion first)
 
 ### Changed
