@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-04
+
 ### Added
 
 - AI connector tools for labels and repeating todos: `todos_label_create`, `todos_label_get`, `todos_label_rename`, `todos_label_delete`, `todos_recurring_list`, `todos_recurring_get`, `todos_recurring_create` (the recurrence rule is in the tool's schema and description) and `todos_recurring_pause`, `todos_recurring_delete`. Deleting a label, pausing and deleting a repeating todo need the user's approval first; the approval page shows the label with how many todos use it, or the repeating todo with its rule
@@ -138,7 +140,8 @@ All notable changes to this project are documented here. The format is based on
 
 - Initial release
 
-[Unreleased]: https://github.com/JanikGeist/nexus-todos/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/JanikGeist/nexus-todos/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/JanikGeist/nexus-todos/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/JanikGeist/nexus-todos/compare/v1.5.0...v1.5.1

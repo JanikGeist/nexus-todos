@@ -1,6 +1,6 @@
 {
   "name": "nexus-todos",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "license": "Apache-2.0",
   "description": "Nexus Todos service — daily todo tracking, labels, recurring todos, severity ranking, and reminders",
   "scripts": {
