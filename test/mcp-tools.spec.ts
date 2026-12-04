@@ -260,6 +260,51 @@ describe("MCP tools", () => {
     }
   });
 
+  type Schema = {
+    $ref?: string;
+    type?: string;
+    items?: Schema;
+    properties?: Record<string, unknown>;
+  };
+  /** The schema (a list's item schema) describes named fields, so it is not an empty object. */
+  const hasProperties = (schema: Schema): boolean => {
+    const components = (
+      document as unknown as { components: { schemas: Record<string, Schema> } }
+    ).components.schemas;
+    const resolved = schema.$ref
+      ? components[schema.$ref.replace("#/components/schemas/", "")]
+      : schema;
+    if (!resolved) return false;
+    if (resolved.type === "array")
+      return !!resolved.items && hasProperties(resolved.items);
+    return Object.keys(resolved.properties ?? {}).length > 0;
+  };
+
+  // nexus-mcp derives each tool's outputSchema from the 200/201 JSON response
+  // (TKT-180); a route without one has no result schema, so no structured result.
+  it("declares a JSON response schema with fields on every tool route that has a body", () => {
+    const missing: string[] = [];
+    for (const [path, item] of Object.entries(document.paths)) {
+      for (const [method, op] of Object.entries(item)) {
+        const operation = op as {
+          "x-mcp"?: unknown;
+          responses?: Record<
+            string,
+            { content?: Record<string, { schema?: Schema }> }
+          >;
+        };
+        if (!operation?.["x-mcp"]) continue;
+        const responses = operation.responses ?? {};
+        if ("204" in responses) continue;
+        const ok = responses["200"] ?? responses["201"];
+        const schema = ok?.content?.["application/json"]?.schema;
+        if (!schema || !hasProperties(schema))
+          missing.push(`${method.toUpperCase()} ${path}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
   it("passes the nexus-authz MCP checks", () => {
     expect(checkMcpToolsInDocument(document)).toEqual([]);
     expect(

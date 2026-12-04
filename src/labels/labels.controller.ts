@@ -16,7 +16,8 @@ import {
 } from "@janikgeist/nexus-authz";
 import { McpTool } from "@janikgeist/nexus-authz/mcp";
 import { UuidParam } from "@janikgeist/nexus-http";
-import { ApiParam } from "@nestjs/swagger";
+import { ApiCreatedResponse, ApiOkResponse, ApiParam } from "@nestjs/swagger";
+import { LabelDetailView, LabelPage, LabelView } from "./dto/label.view";
 import { PageQueryDto } from "../common/page.dto";
 import { LabelsService } from "./labels.service";
 import { CreateLabelDto } from "./dto/create-label.dto";
@@ -28,6 +29,7 @@ export class LabelsController {
   constructor(private readonly labels: LabelsService) {}
 
   @Post()
+  @ApiCreatedResponse({ type: LabelView })
   @McpTool({
     name: "label_create",
     description:
@@ -40,6 +42,7 @@ export class LabelsController {
   }
 
   @Get()
+  @ApiOkResponse({ type: LabelPage })
   @McpTool({
     name: "labels",
     description:
@@ -52,6 +55,7 @@ export class LabelsController {
 
   @Get(":id")
   @ApiParam({ name: "id", format: "uuid" })
+  @ApiOkResponse({ type: LabelDetailView })
   @McpTool({
     name: "label_get",
     description:
@@ -63,6 +67,7 @@ export class LabelsController {
 
   @Patch(":id")
   @ApiParam({ name: "id", format: "uuid" })
+  @ApiOkResponse({ type: LabelView })
   @McpTool({
     name: "label_rename",
     description:

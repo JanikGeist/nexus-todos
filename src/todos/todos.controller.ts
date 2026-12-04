@@ -15,7 +15,8 @@ import {
   ForwardedIdentityGuard,
   type Identity,
 } from "@janikgeist/nexus-authz";
-import { ApiParam } from "@nestjs/swagger";
+import { ApiCreatedResponse, ApiOkResponse, ApiParam } from "@nestjs/swagger";
+import { TodoPage, TodoView } from "./dto/todo.view";
 import { McpTool } from "@janikgeist/nexus-authz/mcp";
 import { TodosService } from "./todos.service";
 import { CreateTodoDto } from "./dto/create-todo.dto";
@@ -37,6 +38,7 @@ export class TodosController {
   constructor(private readonly todos: TodosService) {}
 
   @Post()
+  @ApiCreatedResponse({ type: TodoView })
   @McpTool({
     name: "create",
     description:
@@ -52,6 +54,7 @@ export class TodosController {
   }
 
   @Get()
+  @ApiOkResponse({ type: TodoPage })
   @McpTool({
     name: "list",
     description:
@@ -68,6 +71,7 @@ export class TodosController {
 
   @Get(ID)
   @ApiParam({ name: "id", format: "uuid" })
+  @ApiOkResponse({ type: TodoView })
   @McpTool({
     name: "get",
     description:
@@ -90,6 +94,7 @@ export class TodosController {
 
   @Patch(`${ID}/fields`)
   @ApiParam({ name: "id", format: "uuid" })
+  @ApiOkResponse({ type: TodoView })
   @McpTool({
     name: "update",
     description:
@@ -110,6 +115,7 @@ export class TodosController {
   @Post(`${ID}/description/clear`)
   @HttpCode(200)
   @ApiParam({ name: "id", format: "uuid" })
+  @ApiOkResponse({ type: TodoView })
   @McpTool({
     name: "clear_description",
     description:
@@ -179,6 +185,7 @@ export class TodosController {
 
   @Post(`${ID}/complete`)
   @ApiParam({ name: "id", format: "uuid" })
+  @ApiCreatedResponse({ type: TodoView })
   @McpTool({
     name: "complete",
     description:
@@ -193,6 +200,7 @@ export class TodosController {
 
   @Post(`${ID}/uncomplete`)
   @ApiParam({ name: "id", format: "uuid" })
+  @ApiCreatedResponse({ type: TodoView })
   @McpTool({
     name: "uncomplete",
     description:
