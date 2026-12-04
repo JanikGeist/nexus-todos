@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- The AI connector's `todos.update` can no longer clear a todo's description (it is now `PATCH /:id/fields`, where `description: null` is rejected); clearing is the separate `todos.clear_description` tool (`POST /:id/description/clear`), which the user must approve first. `PATCH /:id` is unchanged for the web app
+
 ## [1.7.0] - 2026-12-04
 
 ### Added

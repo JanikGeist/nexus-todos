@@ -20,6 +20,7 @@ import { McpTool } from "@janikgeist/nexus-authz/mcp";
 import { TodosService } from "./todos.service";
 import { CreateTodoDto } from "./dto/create-todo.dto";
 import { UpdateTodoDto } from "./dto/update-todo.dto";
+import { UpdateTodoFieldsDto } from "./dto/update-todo-fields.dto";
 import { QueryTodosDto } from "./dto/query-todos.dto";
 import { BatchDeleteTodosDto } from "./dto/batch-delete-todos.dto";
 
@@ -69,23 +70,60 @@ export class TodosController {
     return this.todos.get(identity.userId, id);
   }
 
+  /** The web app's update: `description: null` clears the description. */
   @Patch(ID)
   @ApiParam({ name: "id", format: "uuid" })
-  @McpTool({
-    name: "update",
-    description:
-      "Changes one of the user's todos; only the fields passed change. dueDate is YYYY-MM-DD, or null to move the todo to the backlog; " +
-      "description null clears it; priority is 1 = Low … 4 = Urgent; labelIds replaces all labels (ids from todos.labels).",
-    scope: "todos:write",
-    destructiveHint: true,
-    idempotentHint: true,
-  })
   update(
     @CurrentIdentity() identity: Identity,
     @UuidParam("id") id: string,
     @Body() dto: UpdateTodoDto,
   ) {
     return this.todos.update(identity.userId, id, dto);
+  }
+
+  @Patch(`${ID}/fields`)
+  @ApiParam({ name: "id", format: "uuid" })
+  @McpTool({
+    name: "update",
+    description:
+      "Changes one of the user's todos; only the fields passed change. dueDate is YYYY-MM-DD, or null to move the todo to the backlog; " +
+      "description replaces the text but cannot be cleared here (use todos.clear_description); priority is 1 = Low … 4 = Urgent; labelIds replaces all labels (ids from todos.labels).",
+    scope: "todos:write",
+    destructiveHint: true,
+    idempotentHint: true,
+  })
+  updateFields(
+    @CurrentIdentity() identity: Identity,
+    @UuidParam("id") id: string,
+    @Body() dto: UpdateTodoFieldsDto,
+  ) {
+    return this.todos.update(identity.userId, id, dto);
+  }
+
+  @Post(`${ID}/description/clear`)
+  @HttpCode(200)
+  @ApiParam({ name: "id", format: "uuid" })
+  @McpTool({
+    name: "clear_description",
+    description:
+      "Clears the description of one of the user's todos. The user approves every clearing on an approval page first; " +
+      "if the result says approval is needed, tell them and call this again with the same id once they approved. " +
+      "To replace the description with other text, use todos.update.",
+    scope: "todos:write",
+    sensitive: true,
+    preview: {
+      path: "/api/todos/{id}",
+      title: "title",
+      details: ["description", "dueDate"],
+    },
+    destructiveHint: true,
+    idempotentHint: true,
+  })
+  clearDescription(
+    @CurrentIdentity() identity: Identity,
+    @UuidParam("id") id: string,
+  ) {
+    return this.todos.clearDescription(identity.userId, id);
   }
 
   @Delete(ID)

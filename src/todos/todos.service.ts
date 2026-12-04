@@ -182,6 +182,16 @@ export class TodosService {
     return this.map(todo);
   }
 
+  async clearDescription(ownerUserId: string, id: string) {
+    await this.getOwnedTodo(ownerUserId, id);
+    const todo = await this.prisma.todo.update({
+      where: { id },
+      data: { description: null },
+      include: withLabels,
+    });
+    return this.map(todo);
+  }
+
   async delete(ownerUserId: string, id: string): Promise<void> {
     await this.getOwnedTodo(ownerUserId, id);
     await this.prisma.todo.delete({ where: { id } });

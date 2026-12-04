@@ -135,6 +135,8 @@ describe("HTTP routing & validation (e2e)", () => {
   it.each([
     ["get", "/not-a-uuid"],
     ["patch", "/not-a-uuid"],
+    ["patch", "/not-a-uuid/fields"],
+    ["post", "/not-a-uuid/description/clear"],
     ["delete", "/not-a-uuid"],
     ["post", "/not-a-uuid/complete"],
     ["post", "/not-a-uuid/uncomplete"],
@@ -154,6 +156,83 @@ describe("HTTP routing & validation (e2e)", () => {
       expect(prisma.todo.findFirst).not.toHaveBeenCalled();
     },
   );
+
+  describe("description clearing", () => {
+    const patch = (path: string, body: object) =>
+      request(app.getHttpServer()).patch(path).set(IDENTITY).send(body);
+
+    beforeEach(() => {
+      prisma.todo.findUnique.mockResolvedValue(todoRow() as never);
+      prisma.todo.update.mockClear();
+      prisma.todo.update.mockResolvedValue(todoRow() as never);
+    });
+
+    it("PATCH /:id/fields 400s description null and writes nothing", async () => {
+      const res = await patch(`/${USER}/fields`, { description: null })
+        .expect(400)
+        .expect("Content-Type", /^application\/problem\+json/);
+      expect(res.body.errors).toEqual(
+        expect.arrayContaining([
+          { field: "description", message: "description must be a string" },
+        ]),
+      );
+      expect(prisma.todo.update).not.toHaveBeenCalled();
+    });
+
+    it.each(["", "   ", "\n\t"])(
+      "PATCH /:id/fields 400s a blank description (%j), which would erase it, and writes nothing",
+      async (blank) => {
+        const res = await patch(`/${USER}/fields`, { description: blank })
+          .expect(400)
+          .expect("Content-Type", /^application\/problem\+json/);
+        expect(JSON.stringify(res.body.errors)).toContain(
+          "todos.clear_description",
+        );
+        expect(prisma.todo.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it("PATCH /:id/fields replaces the description, and leaves it when absent", async () => {
+      await patch(`/${USER}/fields`, { description: "new text" }).expect(200);
+      expect(prisma.todo.update).toHaveBeenLastCalledWith(
+        expect.objectContaining({ data: { description: "new text" } }),
+      );
+      await patch(`/${USER}/fields`, { title: "t", dueDate: null }).expect(200);
+      expect(prisma.todo.update).toHaveBeenLastCalledWith(
+        expect.objectContaining({ data: { title: "t", dueDate: null } }),
+      );
+    });
+
+    it("PATCH /:id still clears the description with null (web app)", async () => {
+      await patch(`/${USER}`, { description: null }).expect(200);
+      expect(prisma.todo.update).toHaveBeenLastCalledWith(
+        expect.objectContaining({ data: { description: null } }),
+      );
+    });
+
+    it("POST /:id/description/clear clears it, again when already empty (200)", async () => {
+      for (let i = 0; i < 2; i++) {
+        await request(app.getHttpServer())
+          .post(`/${USER}/description/clear`)
+          .set(IDENTITY)
+          .expect(200);
+        expect(prisma.todo.update).toHaveBeenLastCalledWith(
+          expect.objectContaining({ data: { description: null } }),
+        );
+      }
+    });
+
+    it("POST /:id/description/clear 404s someone else's todo and writes nothing", async () => {
+      prisma.todo.findUnique.mockResolvedValue(
+        todoRow({ ownerUserId: "someone-else" }) as never,
+      );
+      await request(app.getHttpServer())
+        .post(`/${USER}/description/clear`)
+        .set(IDENTITY)
+        .expect(404);
+      expect(prisma.todo.update).not.toHaveBeenCalled();
+    });
+  });
 
   it("serves /health without auth", async () => {
     await request(app.getHttpServer())

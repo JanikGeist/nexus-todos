@@ -398,4 +398,33 @@ describe("TodosService", () => {
       expect(arg.data.labels.create).toEqual([{ labelId: "l-2" }]);
     });
   });
+
+  describe("clearDescription", () => {
+    it("sets the description to null on the caller's todo", async () => {
+      prisma.todo.findUnique.mockResolvedValue(
+        makeTodoRow({ description: "x" }) as never,
+      );
+      prisma.todo.update.mockResolvedValue(makeTodoRow() as never);
+
+      const result = await service.clearDescription("user-1", "todo-1");
+
+      expect(prisma.todo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "todo-1" },
+          data: { description: null },
+        }),
+      );
+      expect(result.description).toBeNull();
+    });
+
+    it("404s a todo that isn't the caller's and writes nothing", async () => {
+      prisma.todo.findUnique.mockResolvedValue(
+        makeTodoRow({ ownerUserId: "someone-else" }) as never,
+      );
+      await expect(
+        service.clearDescription("user-1", "todo-1"),
+      ).rejects.toThrow();
+      expect(prisma.todo.update).not.toHaveBeenCalled();
+    });
+  });
 });
