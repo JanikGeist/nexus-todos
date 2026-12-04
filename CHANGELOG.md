@@ -6,7 +6,13 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- `GET /` finds todos by text with `q` (title or description, case and accent insensitive, LIKE wildcards are plain text, at most 100 characters) and lists the todos finished in a period with `completedFrom` / `completedTo` (`YYYY-MM-DD`, inclusive Europe/Berlin days; finished todos only, newest completion first)
+
 ### Changed
+
+- `day` together with `from` or `to` on `GET /` is a 400 instead of silently preferring `day`; `completedFrom` / `completedTo` together with `status=OPEN` is a 400
 
 - The AI connector's `todos.update` can no longer clear a todo's description (it is now `PATCH /:id/fields`, where `description: null` is rejected); clearing is the separate `todos.clear_description` tool (`POST /:id/description/clear`), which the user must approve first. `PATCH /:id` is unchanged for the web app
 

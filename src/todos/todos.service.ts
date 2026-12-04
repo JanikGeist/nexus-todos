@@ -6,7 +6,12 @@ import {
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { LabelsService } from "../labels/labels.service";
-import { toDateOnly, todayUtc } from "../common/date";
+import {
+  berlinDayEnd,
+  berlinDayStart,
+  toDateOnly,
+  todayUtc,
+} from "../common/date";
 import { pageArgs, toPage } from "../common/page.dto";
 import {
   NotificationsClient,
@@ -113,6 +118,11 @@ export class TodosService {
   async list(ownerUserId: string, query: QueryTodosDto) {
     const where: Prisma.TodoWhereInput = { ownerUserId };
 
+    if (query.day && (query.from || query.to)) {
+      throw new BadRequestException(
+        "day can't be combined with from or to: use day for one day, from/to for a range",
+      );
+    }
     if (query.day) {
       where.dueDate = toDateOnly(query.day);
     } else if (query.from || query.to) {
@@ -134,16 +144,50 @@ export class TodosService {
     if (query.status) where.status = query.status;
     if (query.priority !== undefined) where.priority = query.priority;
     if (query.labelId) where.labels = { some: { labelId: query.labelId } };
+    if (query.q !== undefined) {
+      // Prisma passes % and _ on to MySQL's LIKE: escape them (and the escape
+      // character) so q is always plain text.
+      const q = query.q.trim().replace(/[\\%_]/g, "\\$&");
+      where.OR = [{ title: { contains: q } }, { description: { contains: q } }];
+    }
+
+    const byCompletion =
+      query.completedFrom !== undefined || query.completedTo !== undefined;
+    if (byCompletion) {
+      if (query.status === "OPEN") {
+        throw new BadRequestException(
+          "completedFrom/completedTo list finished todos and can't be combined with status=OPEN",
+        );
+      }
+      if (
+        query.completedFrom &&
+        query.completedTo &&
+        query.completedFrom > query.completedTo
+      ) {
+        throw new BadRequestException(
+          "completedFrom must not be after completedTo",
+        );
+      }
+      where.status = "DONE";
+      where.completedAt = {
+        ...(query.completedFrom
+          ? { gte: berlinDayStart(query.completedFrom) }
+          : {}),
+        ...(query.completedTo ? { lt: berlinDayEnd(query.completedTo) } : {}),
+      };
+    }
 
     const todos = await this.prisma.todo.findMany({
       where,
       select: listRow,
-      orderBy: [
-        { priority: "desc" },
-        { dueDate: "asc" },
-        { createdAt: "asc" },
-        { id: "asc" },
-      ],
+      orderBy: byCompletion
+        ? [{ completedAt: "desc" }, { id: "asc" }]
+        : [
+            { priority: "desc" },
+            { dueDate: "asc" },
+            { createdAt: "asc" },
+            { id: "asc" },
+          ],
       ...pageArgs(query),
     });
     return toPage(todos, query, (t) => this.map(t));

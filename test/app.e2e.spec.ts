@@ -86,6 +86,31 @@ describe("HTTP routing & validation (e2e)", () => {
       .expect(400);
   });
 
+  it.each([
+    ["a blank q", "q=%20%20"],
+    ["a q over 100 characters", `q=${"a".repeat(101)}`],
+    ["a bad completedFrom", "completedFrom=2026-12-31T10:00:00Z"],
+    ["an impossible completedTo", "completedTo=2026-02-31"],
+    ["day together with from", "day=2026-12-01&from=2026-12-01"],
+    ["completed* with status=OPEN", "completedFrom=2026-12-01&status=OPEN"],
+  ])("400s %s on the list, as Problem Details", async (_label, query) => {
+    prisma.todo.findMany.mockClear();
+    await request(app.getHttpServer())
+      .get(`/?${query}`)
+      .set(IDENTITY)
+      .expect(400)
+      .expect("Content-Type", /^application\/problem\+json/);
+    expect(prisma.todo.findMany).not.toHaveBeenCalled();
+  });
+
+  it("accepts q and completed* on the list", async () => {
+    prisma.todo.findMany.mockResolvedValue([]);
+    await request(app.getHttpServer())
+      .get("/?q=steuer&completedFrom=2026-12-01&completedTo=2026-12-31")
+      .set(IDENTITY)
+      .expect(200);
+  });
+
   it("routes /labels to the labels controller (not the todos :id route)", async () => {
     prisma.label.findMany.mockResolvedValue([]);
     await request(app.getHttpServer()).get("/labels").set(IDENTITY).expect(200);

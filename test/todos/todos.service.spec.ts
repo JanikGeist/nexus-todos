@@ -4,7 +4,12 @@ import { TodosService } from "../../src/todos/todos.service";
 import { LabelsService } from "../../src/labels/labels.service";
 import { PrismaService } from "../../src/prisma/prisma.service";
 import { NotificationsClient } from "../../src/notifications/notifications.client";
-import { toDateOnly, todayUtc } from "../../src/common/date";
+import {
+  berlinDayEnd,
+  berlinDayStart,
+  toDateOnly,
+  todayUtc,
+} from "../../src/common/date";
 
 function makeTodoRow(overrides: Record<string, unknown> = {}) {
   return {
@@ -164,6 +169,116 @@ describe("TodosService", () => {
           }),
         }),
       );
+    });
+
+    it("searches title and description with q, trimmed, within the caller's todos", async () => {
+      prisma.todo.findMany.mockResolvedValue([]);
+      await service.list("user-1", { q: "  steuer " });
+      expect(prisma.todo.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            ownerUserId: "user-1",
+            OR: [
+              { title: { contains: "steuer" } },
+              { description: { contains: "steuer" } },
+            ],
+          },
+        }),
+      );
+    });
+
+    it("escapes LIKE wildcards in q so it is plain text", async () => {
+      prisma.todo.findMany.mockResolvedValue([]);
+      await service.list("user-1", { q: "50%_a\\b" });
+      expect(prisma.todo.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            ownerUserId: "user-1",
+            OR: [
+              { title: { contains: "50\\%\\_a\\\\b" } },
+              { description: { contains: "50\\%\\_a\\\\b" } },
+            ],
+          },
+        }),
+      );
+    });
+
+    it("combines q with the other filters instead of replacing them", async () => {
+      prisma.todo.findMany.mockResolvedValue([]);
+      await service.list("user-1", { q: "x", undated: true, status: "OPEN" });
+      expect(prisma.todo.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            ownerUserId: "user-1",
+            dueDate: null,
+            status: "OPEN",
+            OR: expect.any(Array),
+          }),
+        }),
+      );
+    });
+
+    it("lists the todos finished on a Berlin day, newest completion first", async () => {
+      prisma.todo.findMany.mockResolvedValue([]);
+      await service.list("user-1", {
+        completedFrom: "2026-12-31",
+        completedTo: "2026-12-31",
+      });
+      expect(prisma.todo.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            ownerUserId: "user-1",
+            status: "DONE",
+            completedAt: {
+              gte: berlinDayStart("2026-12-31"),
+              lt: berlinDayEnd("2026-12-31"),
+            },
+          },
+          orderBy: [{ completedAt: "desc" }, { id: "asc" }],
+        }),
+      );
+    });
+
+    it("accepts a completedFrom or completedTo alone, and status=DONE", async () => {
+      prisma.todo.findMany.mockResolvedValue([]);
+      await service.list("user-1", {
+        completedFrom: "2026-12-01",
+        status: "DONE",
+      });
+      expect(prisma.todo.findMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            completedAt: { gte: berlinDayStart("2026-12-01") },
+          }),
+        }),
+      );
+      await service.list("user-1", { completedTo: "2026-12-01" });
+      expect(prisma.todo.findMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            completedAt: { lt: berlinDayEnd("2026-12-01") },
+          }),
+        }),
+      );
+    });
+
+    it.each([
+      [
+        "completed* with status=OPEN",
+        { completedFrom: "2026-12-01", status: "OPEN" as const },
+      ],
+      [
+        "completedFrom after completedTo",
+        { completedFrom: "2026-12-02", completedTo: "2026-12-01" },
+      ],
+      ["day together with from", { day: "2026-12-01", from: "2026-12-01" }],
+      ["day together with to", { day: "2026-12-01", to: "2026-12-02" }],
+    ])("400s %s and queries nothing", async (_label, query) => {
+      prisma.todo.findMany.mockClear();
+      await expect(service.list("user-1", query)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(prisma.todo.findMany).not.toHaveBeenCalled();
     });
 
     it("lists only undated todos with undated=true", async () => {

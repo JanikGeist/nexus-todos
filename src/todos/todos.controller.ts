@@ -52,8 +52,11 @@ export class TodosController {
   @McpTool({
     name: "list",
     description:
-      "Lists the user's todos. Filter by day (YYYY-MM-DD, the day a todo is due), by a from/to range, by undated (true = only backlog todos without a day), by status (OPEN or DONE), by priority (1 = Low, 2 = Medium, 3 = High, 4 = Urgent) or by labelId. " +
-      "For today's todos pass day=<today>; for overdue ones pass to=<yesterday> and status=OPEN. Days are Europe/Berlin. " +
+      'Lists the user\'s todos. Find a todo by words in its title or description with q (case and accent insensitive, e.g. q=steuer finds "Steuererklärung"). ' +
+      "Filter by day (YYYY-MM-DD, the day a todo is due; not together with from/to), by a from/to range of due days, by undated=true (only backlog todos without a due day), " +
+      "by status (OPEN or DONE; pass status=OPEN unless the user asks for finished todos, otherwise both come back), by priority (1 = Low, 2 = Medium, 3 = High, 4 = Urgent) or by labelId. " +
+      'To see what was finished, pass completedFrom and/or completedTo (YYYY-MM-DD, inclusive): "what did I finish yesterday" is completedFrom=completedTo=<yesterday>; these list finished todos newest first and can\'t be combined with status=OPEN. ' +
+      "For today's todos pass day=<today>; for overdue ones pass to=<yesterday> and status=OPEN. Days are Europe/Berlin (call nexus.whoami for today's date). " +
       "Returns { items, nextCursor }: at most limit todos (default 50, max 200), without their description (todos.get has it); when nextCursor is not null, pass it as cursor for the next page.",
   })
   list(@CurrentIdentity() identity: Identity, @Query() query: QueryTodosDto) {
