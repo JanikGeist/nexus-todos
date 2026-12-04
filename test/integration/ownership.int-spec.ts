@@ -68,6 +68,11 @@ const CASES: Case[] = [
     status: 404,
   },
   {
+    operation: "GET /labels/{id}",
+    call: (r) => ({ path: `/labels/${r.label}` }),
+    status: 404,
+  },
+  {
     operation: "PATCH /labels/{id}",
     call: (r) => ({ path: `/labels/${r.label}`, body: { name: "bob" } }),
     status: 404,
@@ -88,6 +93,11 @@ const CASES: Case[] = [
       path: `/recurring/${r.recurring}`,
       body: { title: "bob was here" },
     }),
+    status: 404,
+  },
+  {
+    operation: "POST /recurring/{id}/pause",
+    call: (r) => ({ path: `/recurring/${r.recurring}/pause` }),
     status: 404,
   },
   {

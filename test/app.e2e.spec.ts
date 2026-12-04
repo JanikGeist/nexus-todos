@@ -355,6 +355,143 @@ describe("HTTP routing & validation (e2e)", () => {
     });
   });
 
+  describe("labels and recurring todos for the AI connector", () => {
+    const ID = "22222222-2222-4222-8222-222222222222";
+
+    it.each([
+      ["get", "/labels/not-a-uuid"],
+      ["patch", "/labels/not-a-uuid"],
+      ["delete", "/labels/not-a-uuid"],
+      ["get", "/recurring/not-a-uuid"],
+      ["patch", "/recurring/not-a-uuid"],
+      ["post", "/recurring/not-a-uuid/pause"],
+      ["delete", "/recurring/not-a-uuid"],
+    ])("answers %s %s with a 404 before any lookup", async (method, path) => {
+      prisma.label.findUnique.mockClear();
+      prisma.recurringTodo.findUnique.mockClear();
+      await request(app.getHttpServer())
+        [method as "get"](path)
+        .set(IDENTITY)
+        .send(method === "patch" ? {} : undefined)
+        .expect(404);
+      expect(prisma.label.findUnique).not.toHaveBeenCalled();
+      expect(prisma.recurringTodo.findUnique).not.toHaveBeenCalled();
+    });
+
+    it("GET /labels/:id returns the label with its todo counts", async () => {
+      prisma.label.findUnique.mockResolvedValue({
+        id: ID,
+        ownerUserId: USER,
+        name: "Garden",
+        color: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        _count: { todos: 2, recurringTodos: 0 },
+      } as never);
+      const res = await request(app.getHttpServer())
+        .get(`/labels/${ID}`)
+        .set(IDENTITY)
+        .expect(200);
+      expect(res.body).toMatchObject({
+        name: "Garden",
+        todoCount: 2,
+        recurringTodoCount: 0,
+      });
+    });
+
+    it("POST /labels takes a name and a #RRGGBB color, and 400s null or a bad color", async () => {
+      prisma.label.create.mockResolvedValue({ id: ID } as never);
+      await request(app.getHttpServer())
+        .post("/labels")
+        .set(IDENTITY)
+        .send({ name: "Garden", color: "#22c55e" })
+        .expect(201);
+      for (const body of [
+        { name: "Garden", color: null },
+        { name: "Garden", color: "green" },
+        { name: "" },
+      ]) {
+        await request(app.getHttpServer())
+          .post("/labels")
+          .set(IDENTITY)
+          .send(body)
+          .expect(400);
+      }
+    });
+
+    it("PATCH /labels/:id 400s a null name but accepts a null color", async () => {
+      prisma.label.findUnique.mockResolvedValue({
+        id: ID,
+        ownerUserId: USER,
+        name: "Garden",
+        color: "#22c55e",
+      } as never);
+      prisma.label.update.mockResolvedValue({ id: ID } as never);
+      await request(app.getHttpServer())
+        .patch(`/labels/${ID}`)
+        .set(IDENTITY)
+        .send({ name: null })
+        .expect(400);
+      await request(app.getHttpServer())
+        .patch(`/labels/${ID}`)
+        .set(IDENTITY)
+        .send({ color: null })
+        .expect(200);
+    });
+
+    it("POST /recurring/:id/pause deactivates the template (200)", async () => {
+      prisma.recurringTodo.findUnique.mockResolvedValue({
+        id: ID,
+        ownerUserId: USER,
+        title: "Gym",
+        frequency: "WEEKLY",
+        interval: 1,
+        byWeekday: "1",
+        dayOfMonth: null,
+        startDate: new Date("2026-12-07T00:00:00.000Z"),
+        endDate: null,
+        active: true,
+        labels: [],
+      } as never);
+      prisma.$transaction.mockResolvedValueOnce([] as never);
+      prisma.recurringTodo.update.mockClear();
+      await request(app.getHttpServer())
+        .post(`/recurring/${ID}/pause`)
+        .set(IDENTITY)
+        .expect(200);
+      expect(prisma.recurringTodo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { active: false, lastMaterializedDate: null },
+        }),
+      );
+    });
+
+    it("POST /recurring validates the rule: WEEKLY without weekdays, a bad weekday, null fields", async () => {
+      prisma.recurringTodo.create.mockClear();
+      const base = {
+        title: "Trash",
+        frequency: "WEEKLY",
+        startDate: "2026-12-07",
+      };
+      for (const body of [
+        { ...base },
+        { ...base, byWeekday: [7] },
+        { ...base, byWeekday: [1], interval: 0 },
+        { ...base, byWeekday: [1], interval: null },
+        { ...base, byWeekday: [1], priority: 5 },
+        { ...base, byWeekday: [1], startDate: "monday" },
+        { ...base, frequency: "YEARLY", byWeekday: [1] },
+      ]) {
+        await request(app.getHttpServer())
+          .post("/recurring")
+          .set(IDENTITY)
+          .send(body)
+          .expect(400);
+      }
+      expect(prisma.recurringTodo.create).not.toHaveBeenCalled();
+    });
+  });
+
   it("creates a todo with a valid YYYY-MM-DD dueDate", async () => {
     prisma.todo.create.mockResolvedValue(
       todoRow({ dueDate: new Date("2026-07-06T00:00:00.000Z") }) as never,
