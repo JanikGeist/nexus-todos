@@ -161,6 +161,11 @@ export class RecurringService {
     return this.map(await this.getOwned(ownerUserId, id));
   }
 
+  /** Stops the template: no new instances, upcoming open ones are removed. */
+  pause(ownerUserId: string, id: string) {
+    return this.update(ownerUserId, id, { active: false });
+  }
+
   /**
    * Deletes the template. Already-generated todos keep existing (their
    * recurringTodoId is nulled by the FK). With purgeFuture, not-yet-due open

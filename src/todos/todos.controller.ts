@@ -43,6 +43,7 @@ export class TodosController {
       "Creates a todo for the user. dueDate is the day it is due (YYYY-MM-DD, Europe/Berlin; today's date comes from nexus_whoami); leave it out for a backlog item without a day. " +
       "A todo due today also sends the user a push notification. " +
       "priority is 1 = Low, 2 = Medium, 3 = High, 4 = Urgent (default 2). labelIds are ids from todos_labels. " +
+      "For repeating todos (every Monday, every month) use todos_recurring_create instead. " +
       "Groceries and shopping items belong in meals_shopping_add, not here.",
     scope: "todos:write",
   })

@@ -19,7 +19,7 @@ every query to its `sub`: someone else's todo is a 404.
   RabbitMQ, written to an outbox in the same transaction as the change.
 - **Account deletion:** the `user.user.deleted` event (queue `todos.user-cleanup`)
   removes a deleted user's todos, labels and recurring todos.
-- **AI connector:** routes marked `@McpTool` are offered as `todos.*` tools by
+- **AI connector:** routes marked `@McpTool` are offered as `todos_*` tools by
   [nexus-mcp](https://github.com/JanikGeist/nexus-mcp); a second Traefik router
   accepts those bearer-token calls.
 
@@ -32,10 +32,10 @@ from [nexus-packages](https://github.com/JanikGeist/nexus-packages).
 - **Todos** (`/api/todos`): title, description, a due day (`YYYY-MM-DD`,
   Europe/Berlin) or none for the backlog, priority 1 (low) to 4 (urgent),
   labels; complete, uncomplete, batch delete. Lists are cursor-paged (`{ items, nextCursor }`).
-- **Labels** (`/api/todos/labels`): per-user, many per todo.
+- **Labels** (`/api/todos/labels`): per-user, many per todo; `GET /:id` adds the number of todos using the label.
 - **Recurring todos** (`/api/todos/recurring`): templates that a nightly job
   (01:00 UTC) turns into concrete todos for the next
-  `MATERIALIZE_WINDOW_DAYS` days.
+  `MATERIALIZE_WINDOW_DAYS` days; `POST /:id/pause` stops one.
 - **Morning reminder:** at 07:00 UTC each user with todos due today or
   overdue gets one summary notification.
 

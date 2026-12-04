@@ -33,6 +33,23 @@ export class LabelsService {
     return toPage(rows, query, (l) => l);
   }
 
+  /** One label with how many todos and recurring todos use it. */
+  async get(ownerUserId: string, id: string) {
+    const row = await this.prisma.label.findUnique({
+      where: { id },
+      include: { _count: { select: { todos: true, recurringTodos: true } } },
+    });
+    if (!row || row.ownerUserId !== ownerUserId) {
+      throw new NotFoundException("Label not found");
+    }
+    const { _count, ...label } = row;
+    return {
+      ...label,
+      todoCount: _count.todos,
+      recurringTodoCount: _count.recurringTodos,
+    };
+  }
+
   async update(
     ownerUserId: string,
     id: string,

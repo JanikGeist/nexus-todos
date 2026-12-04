@@ -176,6 +176,39 @@ describe("RecurringService", () => {
     });
   });
 
+  describe("pause", () => {
+    it("deactivates the template and removes its upcoming open todos", async () => {
+      prisma.recurringTodo.findUnique.mockResolvedValue(makeRow() as never);
+      prisma.$transaction.mockResolvedValue([] as never);
+
+      await service.pause("user-1", "rec-1");
+
+      expect(prisma.todo.deleteMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            recurringTodoId: "rec-1",
+            status: "OPEN",
+          }),
+        }),
+      );
+      expect(prisma.recurringTodo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "rec-1" },
+          data: { active: false, lastMaterializedDate: null },
+        }),
+      );
+    });
+
+    it("throws NotFoundException for another user's template", async () => {
+      prisma.recurringTodo.findUnique.mockResolvedValue(
+        makeRow({ ownerUserId: "other" }) as never,
+      );
+      await expect(service.pause("user-1", "rec-1")).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
   describe("get", () => {
     it("throws NotFoundException when owned by another user", async () => {
       prisma.recurringTodo.findUnique.mockResolvedValue(

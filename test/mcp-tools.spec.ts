@@ -65,13 +65,22 @@ describe("MCP tools", () => {
         ),
     );
     expect(tools.sort()).toEqual([
+      "DELETE /labels/{id} label_delete",
+      "DELETE /recurring/{id} recurring_delete",
       "DELETE /{id} delete",
       "GET / list",
       "GET /labels labels",
+      "GET /labels/{id} label_get",
+      "GET /recurring recurring_list",
+      "GET /recurring/{id} recurring_get",
       "GET /{id} get",
+      "PATCH /labels/{id} label_rename",
       "PATCH /{id}/fields update",
       "POST / create",
       "POST /batch-delete delete_many",
+      "POST /labels label_create",
+      "POST /recurring recurring_create",
+      "POST /recurring/{id}/pause recurring_pause",
       "POST /{id}/complete complete",
       "POST /{id}/description/clear clear_description",
       "POST /{id}/uncomplete uncomplete",
@@ -123,6 +132,85 @@ describe("MCP tools", () => {
     });
   });
 
+  it("gates the label and recurring tools: writes behind todos:write, the destructive ones behind an approval with a preview", () => {
+    const extension = (path: string, method: string) =>
+      (document.paths[path] as Record<string, { "x-mcp"?: unknown }>)[method]?.[
+        "x-mcp"
+      ];
+    expect(extension("/labels", "post")).toMatchObject({
+      scope: "todos:write",
+    });
+    expect(extension("/labels/{id}", "patch")).toMatchObject({
+      scope: "todos:write",
+    });
+    expect(extension("/recurring", "post")).toMatchObject({
+      scope: "todos:write",
+    });
+    expect(extension("/labels/{id}", "delete")).toMatchObject({
+      scope: "todos:write",
+      sensitive: true,
+      preview: {
+        path: "/api/todos/labels/{id}",
+        title: "name",
+        details: ["todoCount", "recurringTodoCount"],
+      },
+    });
+    for (const [path, method] of [
+      ["/recurring/{id}/pause", "post"],
+      ["/recurring/{id}", "delete"],
+    ] as const) {
+      expect(extension(path, method)).toMatchObject({
+        scope: "todos:write",
+        sensitive: true,
+        preview: { path: "/api/todos/recurring/{id}", title: "title" },
+        destructiveHint: true,
+        idempotentHint: true,
+      });
+    }
+    // The web app's PATCH carries many fields and is not a tool.
+    expect(extension("/recurring/{id}", "patch")).toBeUndefined();
+    // Every preview path is itself a GET tool (the mcp-gate lets only tools through).
+    const getPaths = new Set(
+      Object.entries(document.paths)
+        .filter(([, item]) => (item as Record<string, unknown>).get)
+        .filter(([path]) => (extension(path, "get") as unknown) !== undefined)
+        .map(([path]) => `/api/todos${path}`),
+    );
+    for (const [path, item] of Object.entries(document.paths)) {
+      for (const op of Object.values(item)) {
+        const x = (op as { "x-mcp"?: { preview?: { path: string } } })?.[
+          "x-mcp"
+        ];
+        if (x?.preview) {
+          expect([
+            path,
+            getPaths.has(x.preview.path.replace("{ids}", "{id}")),
+          ]).toEqual([path, true]);
+        }
+      }
+    }
+  });
+
+  it("carries the recurrence rule in the create tool's schema", () => {
+    const schemas = (
+      document as unknown as {
+        components: {
+          schemas: Record<
+            string,
+            { properties: Record<string, Record<string, unknown>> }
+          >;
+        };
+      }
+    ).components.schemas;
+    const p = schemas.CreateRecurringTodoDto!.properties;
+    expect(p.frequency!.enum).toEqual(["DAILY", "WEEKLY", "MONTHLY"]);
+    expect(p.byWeekday!.items).toMatchObject({ minimum: 0, maximum: 6 });
+    expect(p.interval!).toMatchObject({ minimum: 1, maximum: 365 });
+    expect(p.dayOfMonth!).toMatchObject({ minimum: 1, maximum: 31 });
+    expect(p.startDate!.format).toBe("date");
+    expect(p.endDate!.format).toBe("date");
+  });
+
   it("sets sensible hints on every tool", () => {
     const hints = Object.fromEntries(
       mcpOperations().map(({ name, x }) => [
@@ -141,6 +229,15 @@ describe("MCP tools", () => {
       clear_description: [true, true],
       delete: [true, true],
       delete_many: [true, false],
+      label_create: [undefined, undefined],
+      label_get: [undefined, undefined],
+      label_rename: [true, true],
+      label_delete: [true, true],
+      recurring_list: [undefined, undefined],
+      recurring_get: [undefined, undefined],
+      recurring_create: [undefined, undefined],
+      recurring_pause: [true, true],
+      recurring_delete: [true, true],
     });
   });
 

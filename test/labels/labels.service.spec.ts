@@ -57,6 +57,33 @@ describe("LabelsService", () => {
     });
   });
 
+  describe("get", () => {
+    it("returns the label with how many todos and recurring todos use it", async () => {
+      prisma.label.findUnique.mockResolvedValue({
+        ...makeLabel(),
+        _count: { todos: 3, recurringTodos: 1 },
+      } as never);
+      const result = await service.get("user-1", "label-1");
+      expect(result).toMatchObject({
+        id: "label-1",
+        name: "Work",
+        todoCount: 3,
+        recurringTodoCount: 1,
+      });
+      expect(result).not.toHaveProperty("_count");
+    });
+
+    it("throws NotFoundException when the label belongs to another user", async () => {
+      prisma.label.findUnique.mockResolvedValue({
+        ...makeLabel({ ownerUserId: "other" }),
+        _count: { todos: 0, recurringTodos: 0 },
+      } as never);
+      await expect(service.get("user-1", "label-1")).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
   describe("update", () => {
     it("throws NotFoundException when the label belongs to another user", async () => {
       prisma.label.findUnique.mockResolvedValue(
