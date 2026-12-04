@@ -371,32 +371,33 @@ describe("TodosService", () => {
   });
 
   describe("complete / uncomplete", () => {
-    it("marks a todo DONE with completedAt", async () => {
-      prisma.todo.findUnique.mockResolvedValue(makeTodoRow() as never);
-      prisma.todo.update.mockResolvedValue(
-        makeTodoRow({ status: "DONE", completedAt: new Date() }) as never,
-      );
+    const doneRow = (overrides: Record<string, unknown> = {}) =>
+      makeTodoRow({ status: "DONE", completedAt: new Date(), ...overrides });
+
+    it("marks an open todo DONE with completedAt, scoped to the owner", async () => {
+      prisma.todo.updateMany.mockResolvedValue({ count: 1 });
+      prisma.todo.findFirst.mockResolvedValue(doneRow() as never);
 
       const result = await service.complete("user-1", "todo-1");
 
-      const arg = prisma.todo.update.mock.calls[0]![0] as {
+      const arg = prisma.todo.updateMany.mock.calls[0]![0] as {
+        where: unknown;
         data: { status: string; completedAt: Date };
       };
+      expect(arg.where).toEqual({
+        id: "todo-1",
+        ownerUserId: "user-1",
+        status: "OPEN",
+      });
       expect(arg.data.status).toBe("DONE");
       expect(arg.data.completedAt).toBeInstanceOf(Date);
       expect(result.status).toBe("DONE");
     });
 
     it("sends a day-cleared push when completing the last due-today todo", async () => {
-      prisma.todo.findUnique.mockResolvedValue(
-        makeTodoRow({ dueDate: todayUtc() }) as never,
-      );
-      prisma.todo.update.mockResolvedValue(
-        makeTodoRow({
-          dueDate: todayUtc(),
-          status: "DONE",
-          completedAt: new Date(),
-        }) as never,
+      prisma.todo.updateMany.mockResolvedValue({ count: 1 });
+      prisma.todo.findFirst.mockResolvedValue(
+        doneRow({ dueDate: todayUtc() }) as never,
       );
       prisma.todo.count.mockResolvedValue(0);
 
@@ -419,15 +420,9 @@ describe("TodosService", () => {
     });
 
     it("does not send a day-cleared push when due-today todos remain", async () => {
-      prisma.todo.findUnique.mockResolvedValue(
-        makeTodoRow({ dueDate: todayUtc() }) as never,
-      );
-      prisma.todo.update.mockResolvedValue(
-        makeTodoRow({
-          dueDate: todayUtc(),
-          status: "DONE",
-          completedAt: new Date(),
-        }) as never,
+      prisma.todo.updateMany.mockResolvedValue({ count: 1 });
+      prisma.todo.findFirst.mockResolvedValue(
+        doneRow({ dueDate: todayUtc() }) as never,
       );
       prisma.todo.count.mockResolvedValue(2);
 
@@ -438,15 +433,9 @@ describe("TodosService", () => {
 
     it("does not check for a cleared day when completing a future-dated todo", async () => {
       const tomorrow = new Date(todayUtc().getTime() + 86_400_000);
-      prisma.todo.findUnique.mockResolvedValue(
-        makeTodoRow({ dueDate: tomorrow }) as never,
-      );
-      prisma.todo.update.mockResolvedValue(
-        makeTodoRow({
-          dueDate: tomorrow,
-          status: "DONE",
-          completedAt: new Date(),
-        }) as never,
+      prisma.todo.updateMany.mockResolvedValue({ count: 1 });
+      prisma.todo.findFirst.mockResolvedValue(
+        doneRow({ dueDate: tomorrow }) as never,
       );
 
       await service.complete("user-1", "todo-1");
@@ -455,16 +444,84 @@ describe("TodosService", () => {
       expect(notifications.send).not.toHaveBeenCalled();
     });
 
-    it("clears completion on uncomplete", async () => {
+    it("completing an already done todo returns it unchanged, without a push", async () => {
+      const completedAt = new Date("2026-12-01T08:00:00Z");
+      prisma.todo.updateMany.mockResolvedValue({ count: 0 });
+      prisma.todo.findFirst.mockResolvedValue(
+        doneRow({ dueDate: todayUtc(), completedAt }) as never,
+      );
+
+      const result = await service.complete("user-1", "todo-1");
+
+      expect(result.status).toBe("DONE");
+      expect(result.completedAt).toBe(completedAt);
+      expect(prisma.todo.update).not.toHaveBeenCalled();
+      expect(prisma.todo.count).not.toHaveBeenCalled();
+      expect(notifications.send).not.toHaveBeenCalled();
+    });
+
+    it("the call that loses a parallel complete sends nothing", async () => {
+      prisma.todo.updateMany
+        .mockResolvedValueOnce({ count: 1 })
+        .mockResolvedValueOnce({ count: 0 });
+      prisma.todo.findFirst.mockResolvedValue(
+        doneRow({ dueDate: todayUtc() }) as never,
+      );
+      prisma.todo.count.mockResolvedValue(0);
+
+      await Promise.all([
+        service.complete("user-1", "todo-1"),
+        service.complete("user-1", "todo-1"),
+      ]);
+
+      expect(notifications.send).toHaveBeenCalledTimes(1);
+    });
+
+    it("completing someone else's todo is a 404", async () => {
+      prisma.todo.updateMany.mockResolvedValue({ count: 0 });
+      prisma.todo.findFirst.mockResolvedValue(null);
+
+      await expect(service.complete("user-2", "todo-1")).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(prisma.todo.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "todo-1", ownerUserId: "user-2", status: "OPEN" },
+        }),
+      );
+      expect(notifications.send).not.toHaveBeenCalled();
+    });
+
+    it("clears completion on uncomplete of a done todo", async () => {
+      prisma.todo.updateMany.mockResolvedValue({ count: 1 });
       prisma.todo.findUnique.mockResolvedValue(makeTodoRow() as never);
-      prisma.todo.update.mockResolvedValue(makeTodoRow() as never);
 
-      await service.uncomplete("user-1", "todo-1");
+      const result = await service.uncomplete("user-1", "todo-1");
 
-      const arg = prisma.todo.update.mock.calls[0]![0] as {
-        data: { status: string; completedAt: null };
-      };
-      expect(arg.data).toEqual({ status: "OPEN", completedAt: null });
+      expect(prisma.todo.updateMany).toHaveBeenCalledWith({
+        where: { id: "todo-1", ownerUserId: "user-1", status: "DONE" },
+        data: { status: "OPEN", completedAt: null },
+      });
+      expect(result.status).toBe("OPEN");
+    });
+
+    it("uncomplete of an open todo returns it unchanged", async () => {
+      prisma.todo.updateMany.mockResolvedValue({ count: 0 });
+      prisma.todo.findUnique.mockResolvedValue(makeTodoRow() as never);
+
+      const result = await service.uncomplete("user-1", "todo-1");
+
+      expect(result.status).toBe("OPEN");
+      expect(prisma.todo.update).not.toHaveBeenCalled();
+    });
+
+    it("uncomplete of someone else's todo is a 404", async () => {
+      prisma.todo.updateMany.mockResolvedValue({ count: 0 });
+      prisma.todo.findUnique.mockResolvedValue(makeTodoRow() as never);
+
+      await expect(service.uncomplete("user-2", "todo-1")).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 

@@ -180,7 +180,8 @@ export class TodosController {
   @ApiParam({ name: "id", format: "uuid" })
   @McpTool({
     name: "complete",
-    description: "Marks one of the user's todos as done.",
+    description:
+      "Marks one of the user's todos as done. Does nothing if it is already done, so repeating it is safe.",
     scope: "todos:write",
     destructiveHint: false,
     idempotentHint: true,
@@ -193,7 +194,8 @@ export class TodosController {
   @ApiParam({ name: "id", format: "uuid" })
   @McpTool({
     name: "uncomplete",
-    description: "Marks one of the user's done todos as open again.",
+    description:
+      "Marks one of the user's done todos as open again. Does nothing if it is already open.",
     scope: "todos:write",
     destructiveHint: false,
     idempotentHint: true,

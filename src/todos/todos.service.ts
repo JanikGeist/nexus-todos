@@ -260,14 +260,25 @@ export class TodosService {
     });
   }
 
+  /**
+   * Completing a done todo changes nothing (a retried call after a lost
+   * response must not reset `completedAt` or push again). The conditional
+   * update decides which of several parallel calls does the work and sends
+   * the notification.
+   */
   async complete(ownerUserId: string, id: string) {
-    await this.getOwnedTodo(ownerUserId, id);
     const todo = await this.prisma.$transaction(async (tx) => {
-      const done = await tx.todo.update({
-        where: { id },
+      const { count } = await tx.todo.updateMany({
+        where: { id, ownerUserId, status: "OPEN" },
         data: { status: "DONE", completedAt: new Date() },
+      });
+      const done = await tx.todo.findFirst({
+        where: { id, ownerUserId },
         include: withLabels,
       });
+      // 404 (not 403) on ownership miss so existence is not leaked.
+      if (!done) throw new NotFoundException("Todo not found");
+      if (count === 0) return done;
       // Only a due-today (or overdue) completion can be the one that clears
       // the day; completing a future-dated or undated todo never triggers it.
       if (done.dueDate && done.dueDate.getTime() <= todayUtc().getTime()) {
@@ -292,14 +303,13 @@ export class TodosService {
     return this.map(todo);
   }
 
+  /** Reopening an open todo changes nothing. */
   async uncomplete(ownerUserId: string, id: string) {
-    await this.getOwnedTodo(ownerUserId, id);
-    const todo = await this.prisma.todo.update({
-      where: { id },
+    await this.prisma.todo.updateMany({
+      where: { id, ownerUserId, status: "DONE" },
       data: { status: "OPEN", completedAt: null },
-      include: withLabels,
     });
-    return this.map(todo);
+    return this.map(await this.getOwnedTodo(ownerUserId, id));
   }
 
   private async getOwnedTodo(
