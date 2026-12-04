@@ -179,6 +179,19 @@ describe("HTTP routing & validation (e2e)", () => {
       expect(prisma.todo.update).not.toHaveBeenCalled();
     });
 
+    it.each(["", "   ", "\n\t"])(
+      "PATCH /:id/fields 400s a blank description (%j), which would erase it, and writes nothing",
+      async (blank) => {
+        const res = await patch(`/${USER}/fields`, { description: blank })
+          .expect(400)
+          .expect("Content-Type", /^application\/problem\+json/);
+        expect(JSON.stringify(res.body.errors)).toContain(
+          "todos.clear_description",
+        );
+        expect(prisma.todo.update).not.toHaveBeenCalled();
+      },
+    );
+
     it("PATCH /:id/fields replaces the description, and leaves it when absent", async () => {
       await patch(`/${USER}/fields`, { description: "new text" }).expect(200);
       expect(prisma.todo.update).toHaveBeenLastCalledWith(
