@@ -4,8 +4,11 @@ import {
   IsIn,
   IsInt,
   IsOptional,
+  IsString,
   IsUUID,
+  Matches,
   Max,
+  MaxLength,
   Min,
 } from "class-validator";
 import { IsDateOnly } from "../../common/is-date-only.decorator";
@@ -34,6 +37,23 @@ export class QueryTodosDto extends PageQueryDto {
   )
   @IsBoolean()
   undated?: boolean;
+
+  /** Only todos finished on or after this Europe/Berlin day (YYYY-MM-DD). Implies DONE. */
+  @IsOptional()
+  @IsDateOnly()
+  completedFrom?: string;
+
+  /** Only todos finished on or before this Europe/Berlin day (YYYY-MM-DD, inclusive). Implies DONE. */
+  @IsOptional()
+  @IsDateOnly()
+  completedTo?: string;
+
+  /** Words to find in the title or the description (case and accent insensitive). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  @Matches(/\S/, { message: "q must not be blank" })
+  q?: string;
 
   @IsOptional()
   @IsIn(["OPEN", "DONE"])
