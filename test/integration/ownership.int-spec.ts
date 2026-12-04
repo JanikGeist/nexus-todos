@@ -35,6 +35,19 @@ const CASES: Case[] = [
     status: 404,
   },
   {
+    operation: "PATCH /{id}/fields",
+    call: (r) => ({
+      path: `/${r.todo}/fields`,
+      body: { description: "bob was here" },
+    }),
+    status: 404,
+  },
+  {
+    operation: "POST /{id}/description/clear",
+    call: (r) => ({ path: `/${r.todo}/description/clear` }),
+    status: 404,
+  },
+  {
     operation: "DELETE /{id}",
     call: (r) => ({ path: `/${r.todo}` }),
     status: 404,

@@ -53,10 +53,11 @@ describe("MCP tools", () => {
       "GET / list",
       "GET /labels labels",
       "GET /{id} get",
-      "PATCH /{id} update",
+      "PATCH /{id}/fields update",
       "POST / create",
       "POST /batch-delete delete_many",
       "POST /{id}/complete complete",
+      "POST /{id}/description/clear clear_description",
       "POST /{id}/uncomplete uncomplete",
     ]);
   });
@@ -67,7 +68,7 @@ describe("MCP tools", () => {
         "x-mcp"
       ];
     expect(extension("/", "post")).toMatchObject({ scope: "todos:write" });
-    expect(extension("/{id}", "patch")).toMatchObject({
+    expect(extension("/{id}/fields", "patch")).toMatchObject({
       scope: "todos:write",
       destructiveHint: true,
       idempotentHint: true,
@@ -79,6 +80,18 @@ describe("MCP tools", () => {
     });
     expect(extension("/{id}/uncomplete", "post")).toMatchObject({
       scope: "todos:write",
+      destructiveHint: true,
+      idempotentHint: true,
+    });
+    expect(extension("/{id}", "patch")).toBeUndefined();
+    expect(extension("/{id}/description/clear", "post")).toMatchObject({
+      scope: "todos:write",
+      sensitive: true,
+      preview: {
+        path: "/api/todos/{id}",
+        title: "title",
+        details: ["description", "dueDate"],
+      },
       destructiveHint: true,
       idempotentHint: true,
     });
