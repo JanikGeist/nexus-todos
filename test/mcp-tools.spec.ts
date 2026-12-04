@@ -260,6 +260,30 @@ describe("MCP tools", () => {
     }
   });
 
+  // nexus-mcp derives each tool's outputSchema from the 200/201 JSON response
+  // (TKT-180); a route without one has no result schema, so no structured result.
+  it("declares a JSON response schema on every tool route that has a body", () => {
+    const missing: string[] = [];
+    for (const [path, item] of Object.entries(document.paths)) {
+      for (const [method, op] of Object.entries(item)) {
+        const operation = op as {
+          "x-mcp"?: unknown;
+          responses?: Record<
+            string,
+            { content?: Record<string, { schema?: object }> }
+          >;
+        };
+        if (!operation?.["x-mcp"]) continue;
+        const responses = operation.responses ?? {};
+        if ("204" in responses) continue;
+        const ok = responses["200"] ?? responses["201"];
+        if (!ok?.content?.["application/json"]?.schema)
+          missing.push(`${method.toUpperCase()} ${path}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
   it("passes the nexus-authz MCP checks", () => {
     expect(checkMcpToolsInDocument(document)).toEqual([]);
     expect(

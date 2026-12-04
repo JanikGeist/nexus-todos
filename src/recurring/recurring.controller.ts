@@ -18,7 +18,16 @@ import {
 } from "@janikgeist/nexus-authz";
 import { McpTool } from "@janikgeist/nexus-authz/mcp";
 import { UuidParam } from "@janikgeist/nexus-http";
-import { ApiParam, ApiQuery } from "@nestjs/swagger";
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiParam,
+  ApiQuery,
+} from "@nestjs/swagger";
+import {
+  RecurringTodoPage,
+  RecurringTodoView,
+} from "./dto/recurring-todo.view";
 import { RecurringService } from "./recurring.service";
 import { PageQueryDto } from "../common/page.dto";
 import { CreateRecurringTodoDto } from "./dto/create-recurring-todo.dto";
@@ -30,6 +39,7 @@ export class RecurringController {
   constructor(private readonly recurring: RecurringService) {}
 
   @Post()
+  @ApiCreatedResponse({ type: RecurringTodoView })
   @McpTool({
     name: "recurring_create",
     description:
@@ -50,6 +60,7 @@ export class RecurringController {
   }
 
   @Get()
+  @ApiOkResponse({ type: RecurringTodoPage })
   @McpTool({
     name: "recurring_list",
     description:
@@ -62,6 +73,7 @@ export class RecurringController {
 
   @Get(":id")
   @ApiParam({ name: "id", format: "uuid" })
+  @ApiOkResponse({ type: RecurringTodoView })
   @McpTool({
     name: "recurring_get",
     description:
@@ -85,6 +97,7 @@ export class RecurringController {
   @Post(":id/pause")
   @HttpCode(200)
   @ApiParam({ name: "id", format: "uuid" })
+  @ApiOkResponse({ type: RecurringTodoView })
   @McpTool({
     name: "recurring_pause",
     description:

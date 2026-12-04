@@ -14,6 +14,8 @@ All notable changes to this project are documented here. The format is based on
 
 ### Changed
 
+- Every route offered as an AI connector tool declares its JSON response in the OpenAPI document (`TodoView`, `LabelView`, `LabelDetailView`, `RecurringTodoView` and their `{ items, nextCursor }` pages), so the connector can publish each tool's result schema. Responses are unchanged
+
 - A `null` for an optional field of `POST /labels`, `PATCH /labels/:id` (`name`) and `POST /recurring` is a 400 instead of reaching the database; `todos_create` points to `todos_recurring_create` for repeating todos
 
 - Completing a todo that is already done, or reopening one that is already open, changes nothing and returns it as it is (no new `completedAt`, no second "all done" push); parallel completions send one push. A retried call after a lost response is therefore safe. The AI connector's `todos_complete` / `todos_uncomplete` descriptions say so
