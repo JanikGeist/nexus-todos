@@ -211,7 +211,7 @@ describe("HTTP routing & validation (e2e)", () => {
           .expect(400)
           .expect("Content-Type", /^application\/problem\+json/);
         expect(JSON.stringify(res.body.errors)).toContain(
-          "todos.clear_description",
+          "todos_clear_description",
         );
         expect(prisma.todo.update).not.toHaveBeenCalled();
       },

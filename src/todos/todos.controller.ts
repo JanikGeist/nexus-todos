@@ -40,8 +40,10 @@ export class TodosController {
   @McpTool({
     name: "create",
     description:
-      "Creates a todo for the user. dueDate is the day it is due (YYYY-MM-DD, Europe/Berlin); leave it out for a backlog item without a day. " +
-      "priority is 1 = Low, 2 = Medium, 3 = High, 4 = Urgent (default 2). labelIds are ids from todos.labels.",
+      "Creates a todo for the user. dueDate is the day it is due (YYYY-MM-DD, Europe/Berlin; today's date comes from nexus_whoami); leave it out for a backlog item without a day. " +
+      "A todo due today also sends the user a push notification. " +
+      "priority is 1 = Low, 2 = Medium, 3 = High, 4 = Urgent (default 2). labelIds are ids from todos_labels. " +
+      "Groceries and shopping items belong in meals_shopping_add, not here.",
     scope: "todos:write",
   })
   create(@CurrentIdentity() identity: Identity, @Body() dto: CreateTodoDto) {
@@ -56,8 +58,8 @@ export class TodosController {
       "Filter by day (YYYY-MM-DD, the day a todo is due; not together with from/to), by a from/to range of due days, by undated=true (only backlog todos without a due day), " +
       "by status (OPEN or DONE; pass status=OPEN unless the user asks for finished todos, otherwise both come back), by priority (1 = Low, 2 = Medium, 3 = High, 4 = Urgent) or by labelId. " +
       'To see what was finished, pass completedFrom and/or completedTo (YYYY-MM-DD, inclusive): "what did I finish yesterday" is completedFrom=completedTo=<yesterday>; these list finished todos newest first and can\'t be combined with status=OPEN. ' +
-      "For today's todos pass day=<today>; for overdue ones pass to=<yesterday> and status=OPEN. Days are Europe/Berlin (call nexus.whoami for today's date). " +
-      "Returns { items, nextCursor }: at most limit todos (default 50, max 200), without their description (todos.get has it); when nextCursor is not null, pass it as cursor for the next page.",
+      "For today's todos pass day=<today>; for overdue ones pass to=<yesterday> and status=OPEN. Days are Europe/Berlin (call nexus_whoami for today's date). " +
+      "Returns { items, nextCursor }: at most limit todos (default 50, max 200), without their description (todos_get has it); when nextCursor is not null, pass it as cursor for the next page.",
   })
   list(@CurrentIdentity() identity: Identity, @Query() query: QueryTodosDto) {
     return this.todos.list(identity.userId, query);
@@ -67,7 +69,8 @@ export class TodosController {
   @ApiParam({ name: "id", format: "uuid" })
   @McpTool({
     name: "get",
-    description: "One of the user's todos by its id, with its labels.",
+    description:
+      "One of the user's todos by its id, with its labels and description. Only needed for an id from elsewhere or to read the description: todos_list returns todos without their description.",
   })
   get(@CurrentIdentity() identity: Identity, @UuidParam("id") id: string) {
     return this.todos.get(identity.userId, id);
@@ -90,7 +93,7 @@ export class TodosController {
     name: "update",
     description:
       "Changes one of the user's todos; only the fields passed change. dueDate is YYYY-MM-DD, or null to move the todo to the backlog; " +
-      "description replaces the text but cannot be cleared here (use todos.clear_description); priority is 1 = Low … 4 = Urgent; labelIds replaces all labels (ids from todos.labels).",
+      "description replaces the text but cannot be cleared here (use todos_clear_description); priority is 1 = Low … 4 = Urgent; labelIds replaces all labels (ids from todos_labels).",
     scope: "todos:write",
     destructiveHint: true,
     idempotentHint: true,
@@ -111,7 +114,7 @@ export class TodosController {
     description:
       "Clears the description of one of the user's todos. The user approves every clearing on an approval page first; " +
       "if the result says approval is needed, tell them and call this again with the same id once they approved. " +
-      "To replace the description with other text, use todos.update.",
+      "To replace the description with other text, use todos_update.",
     scope: "todos:write",
     sensitive: true,
     preview: {
@@ -137,7 +140,7 @@ export class TodosController {
     description:
       "Deletes one of the user's todos for good. The user approves every deletion on an approval page first; " +
       "if the result says approval is needed, tell them and call this again with the same id once they approved. " +
-      "To delete several todos, use todos.delete_many instead: one approval for all of them.",
+      "To delete several todos, use todos_delete_many instead: one approval for all of them.",
     scope: "todos:write",
     sensitive: true,
     preview: { path: "/api/todos/{id}", title: "title", details: ["dueDate"] },
@@ -155,7 +158,7 @@ export class TodosController {
     description:
       "Deletes several of the user's todos (up to 20) for good, all or none: if one id isn't theirs, nothing is deleted. " +
       "The user approves the whole list once on an approval page; if the result says approval is needed, tell them and " +
-      "call this again with exactly the same ids once they approved. For a single todo use todos.delete.",
+      "call this again with exactly the same ids once they approved. For a single todo use todos_delete.",
     scope: "todos:write",
     sensitive: true,
     preview: {
@@ -164,7 +167,7 @@ export class TodosController {
       details: ["dueDate"],
     },
     destructiveHint: true,
-    idempotentHint: true,
+    idempotentHint: false,
   })
   deleteMany(
     @CurrentIdentity() identity: Identity,
@@ -192,7 +195,7 @@ export class TodosController {
     name: "uncomplete",
     description: "Marks one of the user's done todos as open again.",
     scope: "todos:write",
-    destructiveHint: true,
+    destructiveHint: false,
     idempotentHint: true,
   })
   uncomplete(

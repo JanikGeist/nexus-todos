@@ -25,7 +25,7 @@ export class UpdateTodoFieldsDto extends OmitType(UpdateTodoDto, [
   // approval-gated clear_description tool.
   @Matches(/\S/, {
     message:
-      "description must not be blank; to clear it use todos.clear_description",
+      "description must not be blank; to clear it use todos_clear_description",
   })
   description?: string;
 }

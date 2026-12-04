@@ -27,7 +27,13 @@ export class UpdateTodoDto {
   description?: string | null;
 
   /** Pass null to move the todo back to the backlog (no due date). */
-  @ApiPropertyOptional({ type: String, format: "date", nullable: true })
+  @ApiPropertyOptional({
+    type: String,
+    format: "date",
+    nullable: true,
+    description:
+      "Day the todo is due (YYYY-MM-DD), or null for the backlog. Today's date comes from nexus_whoami (days are Europe/Berlin).",
+  })
   @IsOptional()
   @IsDateOnly()
   dueDate?: string | null;
