@@ -39,6 +39,22 @@ describe("MCP tools", () => {
     await app.close();
   }, 30_000);
 
+  type McpExt = {
+    name: string;
+    description?: string;
+    destructiveHint?: boolean;
+    idempotentHint?: boolean;
+  };
+  const mcpOperations = () =>
+    Object.values(document.paths).flatMap((item) =>
+      Object.values(item)
+        .filter((op) => op && typeof op === "object" && "x-mcp" in op)
+        .map((op) => {
+          const x = (op as unknown as { "x-mcp": McpExt })["x-mcp"];
+          return { name: x.name, x };
+        }),
+    );
+
   it("exposes the read tools, the todo write tools and the deletes as sensitive tools", () => {
     const tools = Object.entries(document.paths).flatMap(([path, item]) =>
       Object.entries(item)
@@ -80,7 +96,7 @@ describe("MCP tools", () => {
     });
     expect(extension("/{id}/uncomplete", "post")).toMatchObject({
       scope: "todos:write",
-      destructiveHint: true,
+      destructiveHint: false,
       idempotentHint: true,
     });
     expect(extension("/{id}", "patch")).toBeUndefined();
@@ -105,6 +121,46 @@ describe("MCP tools", () => {
       },
       destructiveHint: true,
     });
+  });
+
+  it("sets sensible hints on every tool", () => {
+    const hints = Object.fromEntries(
+      mcpOperations().map(({ name, x }) => [
+        name,
+        [x.destructiveHint, x.idempotentHint],
+      ]),
+    );
+    expect(hints).toMatchObject({
+      list: [undefined, undefined],
+      get: [undefined, undefined],
+      labels: [undefined, undefined],
+      create: [undefined, undefined],
+      update: [true, true],
+      complete: [false, true],
+      uncomplete: [false, true],
+      clear_description: [true, true],
+      delete: [true, true],
+      delete_many: [true, false],
+    });
+  });
+
+  it("names tools in descriptions with underscores, and only tools that exist", () => {
+    const ops = mcpOperations();
+    const own = new Set(ops.map(({ name }) => `todos_${name}`));
+    const foreign = new Set(["meals_shopping_add", "nexus_whoami"]);
+    for (const { name, x } of ops) {
+      const text = x.description ?? "";
+      expect(text).not.toMatch(/\b(todos|meals|vacations|nexus)\.[a-z_]+/);
+      for (const ref of text.match(
+        /\b(?:todos|meals|vacations|nexus)_[a-z_]+/g,
+      ) ?? []) {
+        expect([name, ref, own.has(ref) || foreign.has(ref)]).toEqual([
+          name,
+          ref,
+          true,
+        ]);
+      }
+    }
   });
 
   it("passes the nexus-authz MCP checks", () => {

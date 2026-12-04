@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
   IsBoolean,
@@ -16,16 +17,34 @@ import { PageQueryDto } from "../../common/page.dto";
 
 export class QueryTodosDto extends PageQueryDto {
   /** Exact day filter (YYYY-MM-DD). Mutually usable with status/priority/labelId. */
+  @ApiPropertyOptional({
+    type: String,
+    format: "date",
+    description:
+      "Exact due day (YYYY-MM-DD), not together with from/to. Today's date comes from nexus_whoami (days are Europe/Berlin).",
+  })
   @IsOptional()
   @IsDateOnly()
   day?: string;
 
   /** Range start (inclusive, YYYY-MM-DD). */
+  @ApiPropertyOptional({
+    type: String,
+    format: "date",
+    description:
+      "First due day of a range (YYYY-MM-DD, inclusive). Today's date comes from nexus_whoami (days are Europe/Berlin).",
+  })
   @IsOptional()
   @IsDateOnly()
   from?: string;
 
   /** Range end (inclusive, YYYY-MM-DD). */
+  @ApiPropertyOptional({
+    type: String,
+    format: "date",
+    description:
+      "Last due day of a range (YYYY-MM-DD, inclusive). Today's date comes from nexus_whoami (days are Europe/Berlin).",
+  })
   @IsOptional()
   @IsDateOnly()
   to?: string;
@@ -39,11 +58,23 @@ export class QueryTodosDto extends PageQueryDto {
   undated?: boolean;
 
   /** Only todos finished on or after this Europe/Berlin day (YYYY-MM-DD). Implies DONE. */
+  @ApiPropertyOptional({
+    type: String,
+    format: "date",
+    description:
+      "Only todos finished on or after this day (YYYY-MM-DD); implies DONE. Today's date comes from nexus_whoami (days are Europe/Berlin).",
+  })
   @IsOptional()
   @IsDateOnly()
   completedFrom?: string;
 
   /** Only todos finished on or before this Europe/Berlin day (YYYY-MM-DD, inclusive). Implies DONE. */
+  @ApiPropertyOptional({
+    type: String,
+    format: "date",
+    description:
+      "Only todos finished on or before this day (YYYY-MM-DD, inclusive); implies DONE. Today's date comes from nexus_whoami (days are Europe/Berlin).",
+  })
   @IsOptional()
   @IsDateOnly()
   completedTo?: string;

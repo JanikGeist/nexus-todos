@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format is based on
 
 ### Changed
 
+- The AI connector's tool descriptions name tools with underscores (`todos_labels`, `todos_get`, `nexus_whoami`, ...), tell the model where today's date comes from, and say that `todos_create` due today also sends a push notification and that groceries belong in the shopping list; `todos_uncomplete` is no longer marked destructive and `todos_delete_many` no longer claims to be idempotent
+
 - `day` together with `from` or `to` on `GET /` is a 400 instead of silently preferring `day`; `completedFrom` / `completedTo` together with `status=OPEN` is a 400
 
 - The AI connector's `todos.update` can no longer clear a todo's description (it is now `PATCH /:id/fields`, where `description: null` is rejected); clearing is the separate `todos.clear_description` tool (`POST /:id/description/clear`), which the user must approve first. `PATCH /:id` is unchanged for the web app

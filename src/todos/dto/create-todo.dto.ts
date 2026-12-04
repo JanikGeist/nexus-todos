@@ -25,7 +25,12 @@ export class CreateTodoDto {
   description?: string;
 
   /** The day this todo is assigned to (YYYY-MM-DD). Omit for a backlog item. */
-  @ApiPropertyOptional({ type: String, format: "date" })
+  @ApiPropertyOptional({
+    type: String,
+    format: "date",
+    description:
+      "Day the todo is due (YYYY-MM-DD). Today's date comes from nexus_whoami (days are Europe/Berlin). Omit for a backlog item.",
+  })
   @IsOptional()
   @IsDateOnly()
   dueDate?: string;
