@@ -3,8 +3,8 @@ import type {
   ConsumerDefinition,
   MessageConsumers,
   ReceivedMessage,
-} from "@janikgeist/nexus-messaging";
-import { PoisonMessageError } from "@janikgeist/nexus-messaging";
+} from "@nexusofconstructs/messaging";
+import { PoisonMessageError } from "@nexusofconstructs/messaging";
 import type { Prisma } from "@prisma/client";
 import {
   UserCleanupConsumer,

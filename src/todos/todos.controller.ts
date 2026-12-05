@@ -9,15 +9,15 @@ import {
   Query,
   UseGuards,
 } from "@nestjs/common";
-import { UuidParam } from "@janikgeist/nexus-http";
+import { UuidParam } from "@nexusofconstructs/http";
 import {
   CurrentIdentity,
   ForwardedIdentityGuard,
   type Identity,
-} from "@janikgeist/nexus-authz";
+} from "@nexusofconstructs/authz";
 import { ApiCreatedResponse, ApiOkResponse, ApiParam } from "@nestjs/swagger";
 import { TodoPage, TodoView } from "./dto/todo.view";
-import { McpTool } from "@janikgeist/nexus-authz/mcp";
+import { McpTool } from "@nexusofconstructs/authz/mcp";
 import { TodosService } from "./todos.service";
 import { CreateTodoDto } from "./dto/create-todo.dto";
 import { UpdateTodoDto } from "./dto/update-todo.dto";

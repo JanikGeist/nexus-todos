@@ -15,9 +15,9 @@ import {
   CurrentIdentity,
   ForwardedIdentityGuard,
   type Identity,
-} from "@janikgeist/nexus-authz";
-import { McpTool } from "@janikgeist/nexus-authz/mcp";
-import { UuidParam } from "@janikgeist/nexus-http";
+} from "@nexusofconstructs/authz";
+import { McpTool } from "@nexusofconstructs/authz/mcp";
+import { UuidParam } from "@nexusofconstructs/http";
 import {
   ApiCreatedResponse,
   ApiOkResponse,

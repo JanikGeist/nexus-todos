@@ -2,7 +2,7 @@ import {
   createEnvelope,
   type MessagePublisher,
   type OutboxService,
-} from "@janikgeist/nexus-messaging";
+} from "@nexusofconstructs/messaging";
 import type { Prisma } from "@prisma/client";
 import { NotificationsClient } from "../../src/notifications/notifications.client";
 

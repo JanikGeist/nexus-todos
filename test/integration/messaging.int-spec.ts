@@ -8,7 +8,7 @@ import {
   OUTBOX_STORE,
   OutboxService,
   type OutboxStore,
-} from "@janikgeist/nexus-messaging";
+} from "@nexusofconstructs/messaging";
 import { ReminderService } from "../../src/scheduler/reminder.service";
 import { USER_DELETED } from "../../src/users/user-cleanup.consumer";
 import {

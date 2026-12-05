@@ -10,7 +10,7 @@ permissions: {}
 
 jobs:
   rollback:
-    uses: JanikGeist/nexus-packages/.github/workflows/deploy.yml@68f466342fcdb7b2843a54ae2d79c8acfcea339a # v0.18.0
+    uses: JanikGeist/nexus-packages/.github/workflows/deploy.yml@298569437aa1834eff5ab3cfb557931d713ca940 # v1.0.1
     permissions:
       packages: read
     with:

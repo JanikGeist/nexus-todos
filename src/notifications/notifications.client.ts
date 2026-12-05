@@ -3,7 +3,7 @@ import {
   commandDestination,
   MessagePublisher,
   OutboxService,
-} from "@janikgeist/nexus-messaging";
+} from "@nexusofconstructs/messaging";
 import type { Prisma } from "@prisma/client";
 
 /** nexus-notifications consumes this command from `nexus.commands`. */
