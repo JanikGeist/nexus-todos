@@ -24,6 +24,7 @@ jobs:
       integration: true
     permissions:
       contents: read
+      packages: read
 
   secret-scan:
     uses: JanikGeist/nexus-packages/.github/workflows/secret-scan.yml@298569437aa1834eff5ab3cfb557931d713ca940 # v1.0.1
