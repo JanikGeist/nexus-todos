@@ -11,7 +11,7 @@ Nexus of Constructs is a set of independent services behind one sign-in.
 Traefik routes `/api/todos/*` here only after oauth2-proxy has checked the
 browser session, and passes the user's Keycloak access token on as
 `X-Auth-Request-Access-Token`. This service verifies that token against the
-realm's JWKS (`ForwardedIdentityGuard` from `@janikgeist/nexus-authz`) and scopes
+realm's JWKS (`ForwardedIdentityGuard` from `@nexusofconstructs/authz`) and scopes
 every query to its `sub`: someone else's todo is a 404.
 
 - **Notifications:** reminders are `notifications.send` commands to
@@ -49,16 +49,14 @@ RabbitMQ and Keycloak. Then:
 
 ```bash
 cp .env.example .env    # broker password: RABBITMQ_TODOS_PASSWORD from the nexus-infra .env
-docker compose build    # needs ~/.npm-token, see below
+docker compose build
 docker compose run --rm --no-deps nexus-todos npx prisma migrate deploy   # the container doesn't migrate on start
 docker compose up -d
 curl http://nexus.localhost/api/todos/health
 ```
 
-The `@janikgeist/*` packages are installed from GitHub Packages, which needs a
-token even for reading: a classic personal access token with only
-`read:packages`, in `~/.npm-token` for the Docker build and in
-`NODE_AUTH_TOKEN` for `npm ci`.
+The `@nexusofconstructs/*` packages come from the public npm registry, so `npm ci`
+and the Docker build need no token.
 
 ## Tests
 
@@ -76,7 +74,7 @@ npm run test:integration
 
 The integration suites in `test/integration` need Docker: they start MySQL and
 RabbitMQ (the production images) with
-[`@janikgeist/nexus-testing`](https://github.com/JanikGeist/nexus-packages/tree/main/packages/testing)
+[`@nexusofconstructs/testing`](https://github.com/JanikGeist/nexus-packages/tree/main/packages/testing)
 and run the real app against them. They check that another user's todos,
 labels and recurring todos are a 404 on every route (a new route without an
 entry in `ownership.int-spec.ts` fails), that the migrations apply as a

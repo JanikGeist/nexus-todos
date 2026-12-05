@@ -4,8 +4,8 @@ import {
   applyRuntimeDefaults,
   ProblemDetailsFilter,
   problemValidationExceptionFactory,
-} from "@janikgeist/nexus-http";
-import { setupOpenApi } from "@janikgeist/nexus-http/swagger";
+} from "@nexusofconstructs/http";
+import { setupOpenApi } from "@nexusofconstructs/http/swagger";
 
 /**
  * Everything main.ts sets up on the app besides listening, so the e2e tests

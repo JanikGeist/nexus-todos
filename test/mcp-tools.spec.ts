@@ -6,7 +6,7 @@ import {
   checkMcpToolGuards,
   checkMcpToolsInDocument,
   type OpenApiDocumentLike,
-} from "@janikgeist/nexus-authz/mcp";
+} from "@nexusofconstructs/authz/mcp";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/prisma/prisma.service";
 import { TodosController } from "../src/todos/todos.controller";

@@ -1,4 +1,4 @@
-import { createTestDatabase, migrationDrift } from "@janikgeist/nexus-testing";
+import { createTestDatabase, migrationDrift } from "@nexusofconstructs/testing";
 
 describe("migrations (MySQL 8.4)", () => {
   it("apply to an empty database", async () => {
