@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- Updated NestJS to 11.2.16, class-validator to 0.15, Prettier and the test tools
+
 ## [1.8.1] - 2026-12-05
 
 ### Changed
